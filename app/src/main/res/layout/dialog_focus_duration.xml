@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="@android:color/white">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="选择专注时长"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#004D40"
+        android:layout_marginBottom="24dp"/>
+
+    <Button
+        android:id="@+id/btn_25_min"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🍅 番茄模式 (25分钟)"
+        android:backgroundTint="#00796B"
+        android:textColor="@android:color/white"
+        android:layout_marginBottom="12dp"/>
+
+    <Button
+        android:id="@+id/btn_45_min"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="📖 深度阅读 (45分钟)"
+        android:backgroundTint="#00796B"
+        android:textColor="@android:color/white"
+        android:layout_marginBottom="12dp"/>
+
+    <Button
+        android:id="@+id/btn_60_min"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🧘 沉浸专注 (60分钟)"
+        android:backgroundTint="#00796B"
+        android:textColor="@android:color/white"
+        android:layout_marginBottom="12dp"/>
+
+    <TextView
+        android:id="@+id/tv_cancel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="取消"
+        android:gravity="center"
+        android:padding="12dp"
+        android:textColor="#666"/>
+
+</LinearLayout>
