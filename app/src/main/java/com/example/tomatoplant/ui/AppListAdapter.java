@@ -1,0 +1,75 @@
+package com.example.tomatoplant.ui;
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.tomatoplant.R;
+import com.example.tomatoplant.data.entity.AppInfo;
+
+import java.util.List;
+
+public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHolder> {
+
+    private List<AppInfo> appList;
+
+    public AppListAdapter(List<AppInfo> appList) {
+        this.appList = appList;
+    }
+
+    @NonNull
+    @Override
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_app_select, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        AppInfo app = appList.get(position);
+
+        holder.tvName.setText(app.getAppName());
+        holder.ivIcon.setImageDrawable(app.getIcon());
+
+        // 防止列表滚动时状态错乱，先移除监听
+        holder.cbSelected.setOnCheckedChangeListener(null);
+        holder.cbSelected.setChecked(app.isSelected());
+
+        // 点击 Item 任意位置都可以切换勾选状态
+        holder.itemView.setOnClickListener(v -> {
+            boolean newState = !app.isSelected();
+            app.setSelected(newState);
+            holder.cbSelected.setChecked(newState);
+        });
+
+        // 点击 CheckBox 也可以
+        holder.cbSelected.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            app.setSelected(isChecked);
+        });
+    }
+
+    @Override
+    public int getItemCount() {
+        return appList.size();
+    }
+
+    public static class ViewHolder extends RecyclerView.ViewHolder {
+        ImageView ivIcon;
+        TextView tvName;
+        CheckBox cbSelected;
+
+        public ViewHolder(@NonNull View itemView) {
+            super(itemView);
+            ivIcon = itemView.findViewById(R.id.iv_app_icon);
+            tvName = itemView.findViewById(R.id.tv_app_name);
+            cbSelected = itemView.findViewById(R.id.cb_app_selected);
+        }
+    }
+}

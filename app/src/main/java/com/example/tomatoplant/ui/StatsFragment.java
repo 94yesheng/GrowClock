@@ -1,11 +1,14 @@
 package com.example.tomatoplant.ui;
 
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,8 +17,10 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.data.entity.PointLog;
+import com.example.tomatoplant.utils.PermissionUtils;
 import com.example.tomatoplant.viewmodel.StatsViewModel;
 import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.components.LimitLine;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
@@ -31,117 +36,188 @@ import java.util.Locale;
 public class StatsFragment extends Fragment {
 
     private StatsViewModel viewModel;
-    private BarChart barChart;
+
+    // 两个图表控件
+    private BarChart barChartPoints; // 积分图
+    private BarChart barChartUsage;  // 时长图
+
     private TextView tvTotalPoints;
+    private ImageView btnMonitorSettings;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_stats, container, false);
 
-        barChart = view.findViewById(R.id.barChart);
+        // 1. 绑定控件
+        barChartPoints = view.findViewById(R.id.barChartPoints); // 确保 XML 里 ID 改了
+        barChartUsage = view.findViewById(R.id.barChartUsage);   // 确保 XML 里加了这个
         tvTotalPoints = view.findViewById(R.id.tv_total_points);
+        btnMonitorSettings = view.findViewById(R.id.btn_monitor_settings);
 
-        // 初始化图表的基本外观 (去网格线、去描述等)
-        setupChartAppearance();
+        // 2. 初始化图表外观
+        setupChartAppearance(barChartPoints);
+        setupChartAppearance(barChartUsage);
 
-        viewModel = new ViewModelProvider(this).get(StatsViewModel.class);
-
-        // 1. 监听总分
-        viewModel.getTotalPoints().observe(getViewLifecycleOwner(), points -> {
-            if (points == null) points = 0;
-            tvTotalPoints.setText(String.valueOf(points));
+        // 3. 点击事件：打开监控设置
+        btnMonitorSettings.setOnClickListener(v -> {
+            if (!PermissionUtils.hasUsageStatsPermission(getContext())) {
+                new AlertDialog.Builder(getContext())
+                        .setTitle("需要权限")
+                        .setMessage("为了统计应用时长，请在设置中开启“使用情况访问”权限。")
+                        .setPositiveButton("去开启", (dialog, which) -> PermissionUtils.requestUsageStatsPermission(getContext()))
+                        .setNegativeButton("取消", null)
+                        .show();
+            } else {
+                // 打开设置弹窗
+                MonitorAppsBottomSheet sheet = new MonitorAppsBottomSheet();
+                // 监听弹窗关闭，关闭时刷新数据
+                sheet.show(getParentFragmentManager(), "MonitorAppsSheet");
+            }
         });
 
-        // 2. 监听周数据 -> 更新图表
-        viewModel.getWeeklyLogs().observe(getViewLifecycleOwner(), logs -> {
-            updateChartData(logs);
+        // 4. 绑定 ViewModel
+        viewModel = new ViewModelProvider(this).get(StatsViewModel.class);
+
+        // --- 观察积分数据 ---
+        viewModel.getTotalPoints().observe(getViewLifecycleOwner(), points ->
+                tvTotalPoints.setText(String.valueOf(points == null ? 0 : points)));
+
+        viewModel.getWeeklyLogs().observe(getViewLifecycleOwner(), this::updatePointsChart);
+
+        // --- 观察时长数据 ---
+        viewModel.getUsageDurationData().observe(getViewLifecycleOwner(), durations -> {
+            Integer limit = viewModel.getDailyLimit().getValue();
+            if (limit == null) limit = 60; // 默认防空
+            updateUsageChart(durations, limit);
         });
 
         return view;
     }
 
-    // 设置图表样式 (纯视觉设置)
-    private void setupChartAppearance() {
-        barChart.getDescription().setEnabled(false); // 不显示描述文字
-        barChart.setDrawGridBackground(false); // 不画背景网格
-        barChart.getLegend().setEnabled(false); // 不显示图例
-
-        // 设置 X 轴
-        XAxis xAxis = barChart.getXAxis();
-        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM); // 标签在底部
-        xAxis.setDrawGridLines(false); // 不画竖向网格线
-        xAxis.setGranularity(1f); // 间隔为1
-        xAxis.setTextColor(Color.DKGRAY);
-
-        // 设置 Y 轴
-        barChart.getAxisRight().setEnabled(false); // 隐藏右边的 Y 轴
-        barChart.getAxisLeft().setGridColor(Color.LTGRAY); // 左边网格线颜色
-        barChart.getAxisLeft().setAxisMinimum(0f); // Y轴从0开始
+    @Override
+    public void onResume() {
+        super.onResume();
+        // 每次回到页面刷新时长数据 (因为用户可能刚用完APP回来)
+        if (viewModel != null) viewModel.refreshUsageStats();
     }
 
-    // 核心算法：把数据库记录 转换成 图表数据
-    private void updateChartData(List<PointLog> logs) {
-        // 准备 7 个桶，分别装最近 7 天的积分
-        // entries 用来存放 (x=0, y=100) 这种坐标点
+    // --- 图表通用样式设置 ---
+    private void setupChartAppearance(BarChart chart) {
+        if (chart == null) return;
+        chart.getDescription().setEnabled(false);
+        chart.setDrawGridBackground(false);
+        chart.getLegend().setEnabled(false);
+
+        XAxis xAxis = chart.getXAxis();
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setDrawGridLines(false);
+        xAxis.setGranularity(1f);
+        xAxis.setTextColor(Color.DKGRAY);
+
+        chart.getAxisRight().setEnabled(false);
+        chart.getAxisLeft().setGridColor(Color.LTGRAY);
+        chart.getAxisLeft().setAxisMinimum(0f);
+    }
+
+    // --- 逻辑1：绘制积分图表 (绿色) ---
+    private void updatePointsChart(List<PointLog> logs) {
+        if (barChartPoints == null) return;
         List<BarEntry> entries = new ArrayList<>();
-        // labels 用来存放 x轴显示的文字 ("周一", "周二")
         List<String> labels = new ArrayList<>();
 
         Calendar calendar = Calendar.getInstance();
-        // 这里的逻辑稍微绕一点：
-        // 我们需要倒推过去7天，一天一天地查 logs 里有没有那一天的记录
-
-        // 1. 先把 calendar 拨回到 6 天前
         calendar.add(Calendar.DAY_OF_YEAR, -6);
-
-        // 2. 循环 7 次 (生成7根柱子)
         SimpleDateFormat sdf = new SimpleDateFormat("MM-dd", Locale.getDefault());
 
         for (int i = 0; i < 7; i++) {
-            // 获取当天的开始时间 (00:00:00) 和 结束时间 (23:59:59)
-            calendar.set(Calendar.HOUR_OF_DAY, 0);
-            calendar.set(Calendar.MINUTE, 0);
-            long startOfDay = calendar.getTimeInMillis();
+            // 计算当天的积分
+            long start = getStartOfDay(calendar);
+            long end = getEndOfDay(calendar);
 
-            calendar.set(Calendar.HOUR_OF_DAY, 23);
-            calendar.set(Calendar.MINUTE, 59);
-            long endOfDay = calendar.getTimeInMillis();
-
-            // 3. 在 logs 里找，属于这一天的积分加起来
             int dayPoints = 0;
             if (logs != null) {
                 for (PointLog log : logs) {
-                    if (log.getTimestamp() >= startOfDay && log.getTimestamp() <= endOfDay) {
+                    if (log.getTimestamp() >= start && log.getTimestamp() <= end) {
                         dayPoints += log.getPoints();
                     }
                 }
             }
 
-            // 4. 添加数据点 (x = i, y = 积分)
             entries.add(new BarEntry(i, dayPoints));
-            // 5. 添加 x轴标签
-            labels.add(sdf.format(calendar.getTime())); // 格式化为 "12-15"
-
-            // 拨到下一天
+            labels.add(sdf.format(calendar.getTime()));
             calendar.add(Calendar.DAY_OF_YEAR, 1);
         }
 
-        // 6. 创建数据集
         BarDataSet dataSet = new BarDataSet(entries, "每日积分");
-        dataSet.setColor(Color.parseColor("#00796B")); // 柱子颜色：青绿色
+        dataSet.setColor(Color.parseColor("#00796B")); // 绿色
         dataSet.setValueTextColor(Color.BLACK);
-        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextSize(10f);
 
-        // 7. 显示数据
         BarData barData = new BarData(dataSet);
-        barChart.setData(barData);
+        barChartPoints.setData(barData);
+        barChartPoints.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        barChartPoints.invalidate();
+    }
 
-        // 设置 X 轴的文字标签
-        barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+    // --- 逻辑2：绘制时长图表 (红/灰 + 限额线) ---
+    private void updateUsageChart(List<Integer> durations, int limit) {
+        if (barChartUsage == null || durations == null) return;
 
-        // 刷新图表
-        barChart.invalidate();
-        barChart.animateY(1000); // 加一个动画效果，看起来很高级
+        List<BarEntry> entries = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+
+        // 生成日期标签
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.DAY_OF_YEAR, -6);
+        SimpleDateFormat sdf = new SimpleDateFormat("MM-dd", Locale.getDefault());
+
+        for (int i = 0; i < durations.size(); i++) {
+            int minutes = durations.get(i);
+            entries.add(new BarEntry(i, minutes));
+            labels.add(sdf.format(calendar.getTime())); // 添加日期标签
+            calendar.add(Calendar.DAY_OF_YEAR, 1);
+
+            // 核心逻辑：超时变红，合规变灰
+            if (minutes > limit) {
+                colors.add(Color.parseColor("#E53935")); // 红色
+            } else {
+                colors.add(Color.LTGRAY); // 灰色
+            }
+        }
+
+        BarDataSet dataSet = new BarDataSet(entries, "使用时长");
+        dataSet.setColors(colors); // 应用颜色列表
+        dataSet.setValueTextColor(Color.BLACK);
+        dataSet.setValueTextSize(10f);
+
+        BarData barData = new BarData(dataSet);
+        barChartUsage.setData(barData);
+        barChartUsage.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+
+        // 画一条橙色的“限额线”
+        barChartUsage.getAxisLeft().removeAllLimitLines();
+        LimitLine limitLine = new LimitLine(limit, "限额: " + limit + "m");
+        limitLine.setLineWidth(2f);
+        limitLine.setLineColor(Color.parseColor("#FF9800"));
+        limitLine.setTextColor(Color.parseColor("#FF9800"));
+        limitLine.setTextSize(12f);
+        barChartUsage.getAxisLeft().addLimitLine(limitLine);
+
+        barChartUsage.invalidate(); // 刷新
+        barChartUsage.animateY(1000);
+    }
+
+    // 辅助：获取某天开始/结束时间戳
+    private long getStartOfDay(Calendar cal) {
+        Calendar c = (Calendar) cal.clone();
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0);
+        return c.getTimeInMillis();
+    }
+    private long getEndOfDay(Calendar cal) {
+        Calendar c = (Calendar) cal.clone();
+        c.set(Calendar.HOUR_OF_DAY, 23); c.set(Calendar.MINUTE, 59); c.set(Calendar.SECOND, 59);
+        return c.getTimeInMillis();
     }
 }
