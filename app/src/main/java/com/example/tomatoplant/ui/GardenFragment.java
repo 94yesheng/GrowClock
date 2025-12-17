@@ -19,30 +19,35 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.service.WhiteNoiseService;
 import com.example.tomatoplant.viewmodel.GardenViewModel;
-import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.card.MaterialCardView; // 确保导入这个
 
 public class GardenFragment extends Fragment {
 
-    // --- 基础控件 ---
     private GardenViewModel viewModel;
+
+    // --- 控件定义 ---
+    private Button btnSwitchPlant;
     private ImageView btnWhiteNoise;
-    private MaterialCardView cardFocusCapsule;
+
+    // 注意：这里用 View 或者 MaterialCardView 都可以，因为我们只需要点击事件
+    private View cardFocusCapsule;
     private TextView tvFocusTimer;
     private TextView tvPlantStatus;
     private ImageView ivPlant;
 
-    // --- 白噪音悬浮窗控件 ---
+    // --- 白噪音面板 ---
     private CardView cardNoisePanel;
     private ImageView btnClosePanel;
     private SeekBar seekRain, seekWind, seekBirds;
 
-    // --- 专注时长悬浮窗控件 (新增) ---
+    // --- 专注面板 ---
     private CardView cardFocusPanel;
     private Button btnFocus25, btnFocus45, btnFocus60;
     private TextView tvCancelFocus;
@@ -72,38 +77,41 @@ public class GardenFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_garden, container, false);
 
-        // 1. 初始化所有控件
         initViews(view);
 
-        // 2. 初始化 ViewModel
         viewModel = new ViewModelProvider(this).get(GardenViewModel.class);
         observeViewModel();
 
-        // 3. 设置白噪音 SeekBars
         setupSeekBars();
-
-        // 4. 设置点击事件
         setupClickListeners();
 
         return view;
     }
 
     private void initViews(View view) {
-        // 主界面
+        // 1. 基础控件绑定 (ID 必须与 XML 一致)
+        btnSwitchPlant = view.findViewById(R.id.btn_switch_plant);
         btnWhiteNoise = view.findViewById(R.id.btn_white_noise);
-        cardFocusCapsule = view.findViewById(R.id.card_focus_capsule);
-        tvFocusTimer = view.findViewById(R.id.tv_focus_timer);
-        tvPlantStatus = view.findViewById(R.id.tv_plant_status);
         ivPlant = view.findViewById(R.id.iv_plant);
 
-        // 白噪音面板
+        // 2. 状态与计时器
+        // XML 里我们叫 tv_plant_stage，Java 变量叫 tvPlantStatus，这里对应上
+        tvPlantStatus = view.findViewById(R.id.tv_plant_stage);
+
+        // XML 里我们叫 tv_timer，Java 变量叫 tvFocusTimer，这里对应上
+        tvFocusTimer = view.findViewById(R.id.tv_timer);
+
+        // 3. 底部胶囊
+        cardFocusCapsule = view.findViewById(R.id.card_focus_capsule);
+
+        // 4. 白噪音面板
         cardNoisePanel = view.findViewById(R.id.card_noise_panel);
         btnClosePanel = view.findViewById(R.id.btn_close_panel);
         seekRain = view.findViewById(R.id.seek_rain_panel);
         seekWind = view.findViewById(R.id.seek_wind_panel);
         seekBirds = view.findViewById(R.id.seek_birds_panel);
 
-        // 专注时长面板
+        // 5. 专注时长面板
         cardFocusPanel = view.findViewById(R.id.card_focus_panel);
         btnFocus25 = view.findViewById(R.id.btn_focus_25);
         btnFocus45 = view.findViewById(R.id.btn_focus_45);
@@ -112,13 +120,21 @@ public class GardenFragment extends Fragment {
     }
 
     private void observeViewModel() {
-        viewModel.getTotalPoints().observe(getViewLifecycleOwner(), points -> {
-            if (tvPlantStatus != null) tvPlantStatus.setText("当前总分: " + (points == null ? 0 : points));
+        // 植物变色
+        viewModel.getPlantColorResId().observe(getViewLifecycleOwner(), colorResId -> {
+            int color = ContextCompat.getColor(requireContext(), colorResId);
+            if (ivPlant != null) ivPlant.setColorFilter(color);
         });
-        viewModel.getPlantResId().observe(getViewLifecycleOwner(), resId -> {
-            if (ivPlant != null) ivPlant.setImageResource(resId);
+
+        // 植物文字
+        viewModel.getPlantStageDescription().observe(getViewLifecycleOwner(), desc -> {
+            if (tvPlantStatus != null) tvPlantStatus.setText(desc);
         });
-        viewModel.getTimerText().observe(getViewLifecycleOwner(), text -> tvFocusTimer.setText(text));
+
+        // 计时器文字
+        viewModel.getTimerText().observe(getViewLifecycleOwner(), text -> {
+            if (tvFocusTimer != null) tvFocusTimer.setText(text);
+        });
     }
 
     private void setupSeekBars() {
@@ -128,6 +144,7 @@ public class GardenFragment extends Fragment {
     }
 
     private void setupSingleSeekBar(SeekBar seekBar, String type) {
+        if (seekBar == null) return;
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -141,67 +158,93 @@ public class GardenFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        // --- 白噪音面板逻辑 ---
-        btnWhiteNoise.setOnClickListener(v -> {
-            cardNoisePanel.setVisibility(View.VISIBLE);
-            cardNoisePanel.setAlpha(0f);
-            cardNoisePanel.animate().alpha(1f).setDuration(200).start();
-            // 互斥：打开白噪音时，关闭专注选择面板
-            cardFocusPanel.setVisibility(View.GONE);
-        });
+        // 切换植物
+        if (btnSwitchPlant != null) {
+            btnSwitchPlant.setOnClickListener(v -> {
+                String currentType = viewModel.getCurrentPlantTypeStr();
+                if ("tomato".equals(currentType)) {
+                    viewModel.switchPlant("daisy");
+                    Toast.makeText(getContext(), "已切换至：小雏菊", Toast.LENGTH_SHORT).show();
+                } else {
+                    viewModel.switchPlant("tomato");
+                    Toast.makeText(getContext(), "已切换至：红番茄", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
-        btnClosePanel.setOnClickListener(v -> cardNoisePanel.setVisibility(View.GONE));
+        // 打开白噪音面板
+        if (btnWhiteNoise != null) {
+            btnWhiteNoise.setOnClickListener(v -> {
+                if (cardNoisePanel != null) {
+                    cardNoisePanel.setVisibility(View.VISIBLE);
+                    cardNoisePanel.setAlpha(0f);
+                    cardNoisePanel.animate().alpha(1f).setDuration(200).start();
+                }
+                if (cardFocusPanel != null) cardFocusPanel.setVisibility(View.GONE);
+            });
+        }
 
+        // 关闭白噪音面板
+        if (btnClosePanel != null) {
+            btnClosePanel.setOnClickListener(v -> cardNoisePanel.setVisibility(View.GONE));
+        }
 
-        // --- 底部专注胶囊逻辑 ---
-        cardFocusCapsule.setOnClickListener(v -> {
-            // 1. 如果正在专注 -> 询问是否放弃
-            if (Boolean.TRUE.equals(viewModel.getIsFocusing().getValue())) {
-                new AlertDialog.Builder(requireContext())
-                        .setTitle("放弃专注？")
-                        .setMessage("现在放弃将无法获得积分哦。")
-                        .setPositiveButton("放弃", (dialog, which) -> {
-                            viewModel.stopFocus();
-                            Toast.makeText(getActivity(), "专注已停止", Toast.LENGTH_SHORT).show();
-                        })
-                        .setNegativeButton("继续", null)
-                        .show();
-            } else {
-                // 2. 如果没在专注 -> 弹出时长选择面板
-                cardFocusPanel.setVisibility(View.VISIBLE);
-                cardFocusPanel.setAlpha(0f);
-                cardFocusPanel.animate().alpha(1f).setDuration(200).start();
-                // 互斥：打开专注选择时，关闭白噪音面板
-                cardNoisePanel.setVisibility(View.GONE);
-            }
-        });
+        // 点击底部胶囊 -> 专注逻辑
+        if (cardFocusCapsule != null) {
+            cardFocusCapsule.setOnClickListener(v -> {
+                if (Boolean.TRUE.equals(viewModel.getIsFocusing().getValue())) {
+                    // 正在专注，询问放弃
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle("放弃专注？")
+                            .setMessage("现在放弃将无法获得积分哦。")
+                            .setPositiveButton("放弃", (dialog, which) -> {
+                                viewModel.stopFocus();
+                                Toast.makeText(getActivity(), "专注已停止", Toast.LENGTH_SHORT).show();
+                            })
+                            .setNegativeButton("继续", null)
+                            .show();
+                } else {
+                    // 没专注，打开选择面板
+                    if (cardFocusPanel != null) {
+                        cardFocusPanel.setVisibility(View.VISIBLE);
+                        cardFocusPanel.setAlpha(0f);
+                        cardFocusPanel.animate().alpha(1f).setDuration(200).start();
+                    }
+                    if (cardNoisePanel != null) cardNoisePanel.setVisibility(View.GONE);
+                }
+            });
+        }
 
-
-        // --- 专注面板内部按钮逻辑 ---
+        // 专注时长选择
         View.OnClickListener startFocusListener = v -> {
-            int minutes = 25; // 默认
+            int minutes = 25;
             if (v.getId() == R.id.btn_focus_45) minutes = 45;
             if (v.getId() == R.id.btn_focus_60) minutes = 60;
 
             viewModel.startFocus(minutes);
-            cardFocusPanel.setVisibility(View.GONE); // 选完关闭面板
+            if (cardFocusPanel != null) cardFocusPanel.setVisibility(View.GONE);
             Toast.makeText(getActivity(), "开始专注 " + minutes + " 分钟", Toast.LENGTH_SHORT).show();
         };
 
-        btnFocus25.setOnClickListener(startFocusListener);
-        btnFocus45.setOnClickListener(startFocusListener);
-        btnFocus60.setOnClickListener(startFocusListener);
+        if (btnFocus25 != null) btnFocus25.setOnClickListener(startFocusListener);
+        if (btnFocus45 != null) btnFocus45.setOnClickListener(startFocusListener);
+        if (btnFocus60 != null) btnFocus60.setOnClickListener(startFocusListener);
 
-        tvCancelFocus.setOnClickListener(v -> cardFocusPanel.setVisibility(View.GONE));
+        if (tvCancelFocus != null) {
+            tvCancelFocus.setOnClickListener(v -> cardFocusPanel.setVisibility(View.GONE));
+        }
     }
 
-    // --- 生命周期 ---
     @Override
     public void onStart() {
         super.onStart();
-        Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
-        getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
-        getActivity().startService(intent);
+        try {
+            Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
+            getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
+            getActivity().startService(intent);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     @Override

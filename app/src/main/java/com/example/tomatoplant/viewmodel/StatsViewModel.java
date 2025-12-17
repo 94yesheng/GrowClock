@@ -36,7 +36,7 @@ public class StatsViewModel extends AndroidViewModel {
         AppDatabase db = AppDatabase.getDatabase(application);
 
         // 1. 初始化积分数据
-        totalPoints = db.pointLogDao().getTotalPoints();
+        totalPoints = db.pointLogDao().getTotalPoints("tomato");
         long sevenDaysAgo = getSevenDaysAgoTimestamp();
         weeklyLogs = db.pointLogDao().getLogsSince(sevenDaysAgo);
 

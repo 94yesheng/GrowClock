@@ -5,36 +5,51 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F5F2"> <ImageView
-    android:id="@+id/btn_white_noise"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
-    android:layout_marginTop="16dp"
-    android:layout_marginEnd="16dp"
-    android:padding="8dp"
-    android:src="@android:drawable/ic_lock_silent_mode_off"
-    app:tint="#00796B"
-    android:background="?attr/selectableItemBackgroundBorderless"
-    app:layout_constraintTop_toTopOf="parent"
-    app:layout_constraintEnd_toEndOf="parent"
-    tools:tooltipText="白噪音设置" />
+    android:background="#F2F5F2">
+
+    <Button
+        android:id="@+id/btn_switch_plant"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginStart="16dp"
+        android:text="切换植物"
+        android:textSize="12sp"
+        android:backgroundTint="#00796B"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/btn_white_noise"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:padding="8dp"
+        android:src="@android:drawable/ic_lock_silent_mode_off"
+        app:tint="#00796B"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:tooltipText="白噪音设置" />
+
     <ImageView
         android:id="@+id/iv_plant"
         android:layout_width="280dp"
         android:layout_height="280dp"
-        android:src="@android:drawable/ic_menu_gallery"
-        app:tint="#4CAF50"
+        android:src="@drawable/shape_plant_circle"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.4" />
+
     <TextView
-        android:id="@+id/tv_plant_status"
+        android:id="@+id/tv_plant_stage"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="当前状态：幼苗 (Level 1)"
+        android:text="正在加载植物状态..."
         android:textColor="#004D40"
         android:textSize="18sp"
         android:textStyle="bold"
@@ -69,7 +84,7 @@
                 app:tint="@android:color/white" />
 
             <TextView
-                android:id="@+id/tv_focus_timer"
+                android:id="@+id/tv_timer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -81,6 +96,7 @@
         </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
+
     <androidx.cardview.widget.CardView
         android:id="@+id/card_noise_panel"
         android:layout_width="300dp"
@@ -134,22 +150,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:layout_marginBottom="12dp">
-
-                <TextView
-                    android:layout_width="80dp"
-                    android:layout_height="wrap_content"
-                    android:text="🌧️ 雨声"
-                    android:textColor="#333"
-                    android:textSize="14sp"/>
-
-                <SeekBar
-                    android:id="@+id/seek_rain_panel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="100"
-                    android:progressTint="#00796B"
-                    android:thumbTint="#00796B"/>
+                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🌧️ 雨声" android:textColor="#333" android:textSize="14sp"/>
+                <SeekBar android:id="@+id/seek_rain_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
             </LinearLayout>
 
             <LinearLayout
@@ -158,22 +160,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:layout_marginBottom="12dp">
-
-                <TextView
-                    android:layout_width="80dp"
-                    android:layout_height="wrap_content"
-                    android:text="🌬️ 风声"
-                    android:textColor="#333"
-                    android:textSize="14sp"/>
-
-                <SeekBar
-                    android:id="@+id/seek_wind_panel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="100"
-                    android:progressTint="#00796B"
-                    android:thumbTint="#00796B"/>
+                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🌬️ 风声" android:textColor="#333" android:textSize="14sp"/>
+                <SeekBar android:id="@+id/seek_wind_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
             </LinearLayout>
 
             <LinearLayout
@@ -181,24 +169,9 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="80dp"
-                    android:layout_height="wrap_content"
-                    android:text="🐦 鸟叫"
-                    android:textColor="#333"
-                    android:textSize="14sp"/>
-
-                <SeekBar
-                    android:id="@+id/seek_birds_panel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:max="100"
-                    android:progressTint="#00796B"
-                    android:thumbTint="#00796B"/>
+                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🐦 鸟叫" android:textColor="#333" android:textSize="14sp"/>
+                <SeekBar android:id="@+id/seek_birds_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
             </LinearLayout>
-
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
