@@ -74,6 +74,10 @@ public class GardenViewModel extends AndroidViewModel {
         return currentPlantType.getValue();
     }
 
+    public LiveData<String> getCurrentPlantType() {
+        return currentPlantType;
+    }
+
     public LiveData<Integer> getTotalPoints() { return totalPoints; }
     public LiveData<Integer> getPlantColorResId() { return plantColorResId; }
     public LiveData<String> getPlantStageDescription() { return plantStageDescription; }

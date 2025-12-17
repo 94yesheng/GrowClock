@@ -13,7 +13,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.data.entity.AppInfo;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHolder> {
 
@@ -21,6 +23,29 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
 
     public AppListAdapter(List<AppInfo> appList) {
         this.appList = appList;
+    }
+
+    // ★★★ 新增：获取当前所有被勾选的应用包名 ★★★
+    public Set<String> getSelectedPackages() {
+        Set<String> selected = new HashSet<>();
+        for (AppInfo app : appList) {
+            if (app.isSelected()) {
+                selected.add(app.getPackageName());
+            }
+        }
+        return selected;
+    }
+
+    // ★★★ 新增：设置哪些应用应该是勾选状态 (用于回显) ★★★
+    public void setSelectedPackages(Set<String> selectedPackageNames) {
+        if (selectedPackageNames == null || selectedPackageNames.isEmpty()) return;
+
+        for (AppInfo app : appList) {
+            if (selectedPackageNames.contains(app.getPackageName())) {
+                app.setSelected(true);
+            }
+        }
+        notifyDataSetChanged();
     }
 
     @NonNull

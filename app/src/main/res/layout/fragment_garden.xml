@@ -1,33 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout
+    android:id="@+id/root_layout"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F2F5F2">
+    android:background="@android:color/transparent">
 
     <Button
         android:id="@+id/btn_switch_plant"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="40dp"
         android:layout_marginStart="16dp"
         android:text="切换植物"
         android:textSize="12sp"
         android:backgroundTint="#00796B"
+        app:strokeWidth="0dp"
+        app:strokeColor="@android:color/transparent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
         android:id="@+id/btn_white_noise"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="16dp"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_marginTop="40dp"
         android:layout_marginEnd="16dp"
         android:padding="8dp"
-        android:src="@android:drawable/ic_lock_silent_mode_off"
-        app:tint="#00796B"
+        android:src="@drawable/song"
         android:background="?attr/selectableItemBackgroundBorderless"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -65,6 +67,8 @@
         app:cardCornerRadius="28dp"
         app:cardElevation="8dp"
         app:cardBackgroundColor="#00796B"
+        app:strokeWidth="0dp"
+        app:strokeColor="@android:color/transparent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -96,159 +100,4 @@
         </LinearLayout>
 
     </com.google.android.material.card.MaterialCardView>
-
-    <androidx.cardview.widget.CardView
-        android:id="@+id/card_noise_panel"
-        android:layout_width="300dp"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        android:clickable="true"
-        android:focusable="true"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="12dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.4">
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp">
-
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="环境音效混音"
-                    android:textColor="#004D40"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:layout_centerVertical="true"/>
-
-                <ImageView
-                    android:id="@+id/btn_close_panel"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:src="@android:drawable/ic_menu_close_clear_cancel"
-                    app:tint="#757575"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:clickable="true"/>
-            </RelativeLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
-                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🌧️ 雨声" android:textColor="#333" android:textSize="14sp"/>
-                <SeekBar android:id="@+id/seek_rain_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:layout_marginBottom="12dp">
-                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🌬️ 风声" android:textColor="#333" android:textSize="14sp"/>
-                <SeekBar android:id="@+id/seek_wind_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <TextView android:layout_width="80dp" android:layout_height="wrap_content" android:text="🐦 鸟叫" android:textColor="#333" android:textSize="14sp"/>
-                <SeekBar android:id="@+id/seek_birds_panel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progressTint="#00796B" android:thumbTint="#00796B"/>
-            </LinearLayout>
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
-
-    <androidx.cardview.widget.CardView
-        android:id="@+id/card_focus_panel"
-        android:layout_width="300dp"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        android:clickable="true"
-        android:focusable="true"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="12dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.6">
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="24dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="选择专注时长"
-                android:textColor="#004D40"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="24dp"/>
-
-            <Button
-                android:id="@+id/btn_focus_25"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="🍅 番茄模式 (25分钟)"
-                android:textSize="16sp"
-                android:textColor="@android:color/white"
-                android:backgroundTint="#00796B"
-                app:cornerRadius="28dp"
-                android:layout_marginBottom="12dp"/>
-
-            <Button
-                android:id="@+id/btn_focus_45"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="📖 深度阅读 (45分钟)"
-                android:textSize="16sp"
-                android:textColor="@android:color/white"
-                android:backgroundTint="#00695C"
-                app:cornerRadius="28dp"
-                android:layout_marginBottom="12dp"/>
-
-            <Button
-                android:id="@+id/btn_focus_60"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="🧘 沉浸专注 (60分钟)"
-                android:textSize="16sp"
-                android:textColor="@android:color/white"
-                android:backgroundTint="#004D40"
-                app:cornerRadius="28dp"
-                android:layout_marginBottom="16dp"/>
-
-            <TextView
-                android:id="@+id/tv_cancel_focus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="取消"
-                android:textColor="#757575"
-                android:gravity="center"
-                android:padding="12dp"
-                android:clickable="true"
-                android:background="?attr/selectableItemBackground"/>
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
 </androidx.constraintlayout.widget.ConstraintLayout>

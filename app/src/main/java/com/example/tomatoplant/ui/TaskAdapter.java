@@ -1,5 +1,7 @@
 package com.example.tomatoplant.ui;
 
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,10 +10,12 @@ import android.widget.CheckBox;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.widget.CompoundButtonCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.data.entity.Task;
+import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,28 +23,36 @@ import java.util.List;
 public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder> {
 
     private List<Task> tasks = new ArrayList<>();
-
-    // 定义一个接口，用来处理勾选事件的回调
     private OnTaskClickListener listener;
 
-    // 在 TaskAdapter 类里添加
-    public Task getTaskAt(int position) {
-        return tasks.get(position);
-    }
+    // 保存当前主题色 (默认为番茄红)
+    private int currentThemeColor = Color.parseColor("#E57373");
+    // 保存当前文字色 (默认为白色)
+    private int currentTextColor = Color.WHITE;
 
-
+    // ★★★★★ 补全缺失的接口定义 ★★★★★
     public interface OnTaskClickListener {
         void onTaskCheckChanged(Task task, boolean isChecked);
+    }
+
+    public void setTasks(List<Task> newTasks) {
+        this.tasks = newTasks;
+        notifyDataSetChanged();
+    }
+
+    // 设置主题色的方法
+    public void setThemeColor(int themeColor, int textColor) {
+        this.currentThemeColor = themeColor;
+        this.currentTextColor = textColor;
+        notifyDataSetChanged();
     }
 
     public void setOnTaskClickListener(OnTaskClickListener listener) {
         this.listener = listener;
     }
 
-    // 更新数据的方法
-    public void setTasks(List<Task> newTasks) {
-        this.tasks = newTasks;
-        notifyDataSetChanged(); // 通知列表刷新
+    public Task getTaskAt(int position) {
+        return tasks.get(position);
     }
 
     @NonNull
@@ -55,26 +67,40 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
     public void onBindViewHolder(@NonNull TaskViewHolder holder, int position) {
         Task currentTask = tasks.get(position);
         holder.tvTitle.setText(currentTask.getTitle());
-        holder.tvPoints.setText("+" + currentTask.getRewardPoints() + " pts");
+        holder.chipPoints.setText("+" + currentTask.getRewardPoints() + " pts");
 
-        // 防止列表滚动时 CheckBox 状态乱跳，先移除监听器
+        // 防止复用导致的状态错乱
         holder.cbDone.setOnCheckedChangeListener(null);
         holder.cbDone.setChecked(currentTask.isCompleted());
 
-        // 根据完成状态给文字加删除线
         if (currentTask.isCompleted()) {
+            // === 已完成状态 ===
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-            holder.tvTitle.setAlpha(0.5f); // 变淡
+            holder.tvTitle.setTextColor(Color.parseColor("#9E9E9E"));
+
+            int grayColor = Color.parseColor("#E0E0E0");
+            int darkGray = Color.parseColor("#9E9E9E");
+
+            // 控件变灰
+            CompoundButtonCompat.setButtonTintList(holder.cbDone, ColorStateList.valueOf(darkGray));
+            holder.chipPoints.setChipBackgroundColor(ColorStateList.valueOf(grayColor));
+            holder.chipPoints.setTextColor(darkGray);
+
         } else {
+            // === 未完成状态 ===
             holder.tvTitle.setPaintFlags(holder.tvTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
-            holder.tvTitle.setAlpha(1.0f);
+            holder.tvTitle.setTextColor(Color.parseColor("#333333"));
+
+            // 控件应用主题色
+            CompoundButtonCompat.setButtonTintList(holder.cbDone, ColorStateList.valueOf(currentThemeColor));
+
+            // Chip 背景用主题色，文字用适配色 (Daisy时为绿色，Tomato时为白色)
+            holder.chipPoints.setChipBackgroundColor(ColorStateList.valueOf(currentThemeColor));
+            holder.chipPoints.setTextColor(currentTextColor);
         }
 
-        // 重新设置监听器
         holder.cbDone.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (listener != null) {
-                listener.onTaskCheckChanged(currentTask, isChecked);
-            }
+            if (listener != null) listener.onTaskCheckChanged(currentTask, isChecked);
         });
     }
 
@@ -85,13 +111,13 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
 
     static class TaskViewHolder extends RecyclerView.ViewHolder {
         private TextView tvTitle;
-        private TextView tvPoints;
+        private Chip chipPoints;
         private CheckBox cbDone;
 
         public TaskViewHolder(View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tv_title);
-            tvPoints = itemView.findViewById(R.id.tv_points);
+            chipPoints = itemView.findViewById(R.id.tv_points);
             cbDone = itemView.findViewById(R.id.cb_done);
         }
     }

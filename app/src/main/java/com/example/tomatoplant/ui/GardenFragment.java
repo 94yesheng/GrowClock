@@ -1,9 +1,12 @@
 package com.example.tomatoplant.ui;
 
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.LayoutInflater;
@@ -18,7 +21,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.cardview.widget.CardView;
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -26,33 +29,20 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.service.WhiteNoiseService;
 import com.example.tomatoplant.viewmodel.GardenViewModel;
-import com.google.android.material.card.MaterialCardView; // 确保导入这个
+import com.google.android.material.card.MaterialCardView;
 
 public class GardenFragment extends Fragment {
 
     private GardenViewModel viewModel;
 
-    // --- 控件定义 ---
+    private ConstraintLayout rootLayout;
     private Button btnSwitchPlant;
     private ImageView btnWhiteNoise;
-
-    // 注意：这里用 View 或者 MaterialCardView 都可以，因为我们只需要点击事件
     private View cardFocusCapsule;
     private TextView tvFocusTimer;
     private TextView tvPlantStatus;
     private ImageView ivPlant;
 
-    // --- 白噪音面板 ---
-    private CardView cardNoisePanel;
-    private ImageView btnClosePanel;
-    private SeekBar seekRain, seekWind, seekBirds;
-
-    // --- 专注面板 ---
-    private CardView cardFocusPanel;
-    private Button btnFocus25, btnFocus45, btnFocus60;
-    private TextView tvCancelFocus;
-
-    // --- 服务相关 ---
     private WhiteNoiseService musicService;
     private boolean isBound = false;
 
@@ -62,12 +52,8 @@ public class GardenFragment extends Fragment {
             WhiteNoiseService.LocalBinder binder = (WhiteNoiseService.LocalBinder) service;
             musicService = binder.getService();
             isBound = true;
-            if (musicService != null) {
-                if (seekRain != null) seekRain.setProgress(musicService.getVolume("rain"));
-                if (seekWind != null) seekWind.setProgress(musicService.getVolume("wind"));
-                if (seekBirds != null) seekBirds.setProgress(musicService.getVolume("birds"));
-            }
         }
+
         @Override
         public void onServiceDisconnected(ComponentName arg0) { isBound = false; }
     };
@@ -76,89 +62,87 @@ public class GardenFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_garden, container, false);
-
         initViews(view);
-
-        viewModel = new ViewModelProvider(this).get(GardenViewModel.class);
+        viewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
         observeViewModel();
-
-        setupSeekBars();
         setupClickListeners();
-
         return view;
     }
 
     private void initViews(View view) {
-        // 1. 基础控件绑定 (ID 必须与 XML 一致)
+        rootLayout = view.findViewById(R.id.root_layout);
         btnSwitchPlant = view.findViewById(R.id.btn_switch_plant);
         btnWhiteNoise = view.findViewById(R.id.btn_white_noise);
         ivPlant = view.findViewById(R.id.iv_plant);
-
-        // 2. 状态与计时器
-        // XML 里我们叫 tv_plant_stage，Java 变量叫 tvPlantStatus，这里对应上
         tvPlantStatus = view.findViewById(R.id.tv_plant_stage);
-
-        // XML 里我们叫 tv_timer，Java 变量叫 tvFocusTimer，这里对应上
         tvFocusTimer = view.findViewById(R.id.tv_timer);
-
-        // 3. 底部胶囊
         cardFocusCapsule = view.findViewById(R.id.card_focus_capsule);
 
-        // 4. 白噪音面板
-        cardNoisePanel = view.findViewById(R.id.card_noise_panel);
-        btnClosePanel = view.findViewById(R.id.btn_close_panel);
-        seekRain = view.findViewById(R.id.seek_rain_panel);
-        seekWind = view.findViewById(R.id.seek_wind_panel);
-        seekBirds = view.findViewById(R.id.seek_birds_panel);
-
-        // 5. 专注时长面板
-        cardFocusPanel = view.findViewById(R.id.card_focus_panel);
-        btnFocus25 = view.findViewById(R.id.btn_focus_25);
-        btnFocus45 = view.findViewById(R.id.btn_focus_45);
-        btnFocus60 = view.findViewById(R.id.btn_focus_60);
-        tvCancelFocus = view.findViewById(R.id.tv_cancel_focus);
+        // 添加 Q 弹动画
+        com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btnSwitchPlant, btnWhiteNoise, cardFocusCapsule);
     }
 
     private void observeViewModel() {
-        // 植物变色
         viewModel.getPlantColorResId().observe(getViewLifecycleOwner(), colorResId -> {
             int color = ContextCompat.getColor(requireContext(), colorResId);
             if (ivPlant != null) ivPlant.setColorFilter(color);
         });
-
-        // 植物文字
         viewModel.getPlantStageDescription().observe(getViewLifecycleOwner(), desc -> {
             if (tvPlantStatus != null) tvPlantStatus.setText(desc);
         });
-
-        // 计时器文字
         viewModel.getTimerText().observe(getViewLifecycleOwner(), text -> {
             if (tvFocusTimer != null) tvFocusTimer.setText(text);
         });
+        viewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), this::applyTheme);
     }
 
-    private void setupSeekBars() {
-        setupSingleSeekBar(seekRain, "rain");
-        setupSingleSeekBar(seekWind, "wind");
-        setupSingleSeekBar(seekBirds, "birds");
-    }
+    private void applyTheme(String type) {
+        boolean isDaisy = "daisy".equals(type);
 
-    private void setupSingleSeekBar(SeekBar seekBar, String type) {
-        if (seekBar == null) return;
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (isBound && musicService != null) {
-                    musicService.setVolume(type, progress);
+        // 1. 定义颜色资源 ID
+        int bgColorRes = isDaisy ? R.color.theme_daisy_bg : R.color.theme_tomato_bg;
+        int primaryColorRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
+        int secondaryColorRes = isDaisy ? R.color.theme_daisy_secondary : R.color.theme_tomato_secondary;
+        int textColorRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
+
+        // 2. 获取颜色整数值
+        int primaryColor = ContextCompat.getColor(requireContext(), primaryColorRes);
+        int secondaryColor = ContextCompat.getColor(requireContext(), secondaryColorRes);
+        int textColor = ContextCompat.getColor(requireContext(), textColorRes);
+
+        // 4. 应用到切换按钮 (背景 + 文字)
+        if (btnSwitchPlant != null) {
+            animateViewColor(btnSwitchPlant, secondaryColorRes, false);
+            btnSwitchPlant.setTextColor(textColor); // ★★★ 关键：修改文字颜色
+        }
+
+        // 6. 应用到专注胶囊 (MaterialCardView)
+        if (cardFocusCapsule instanceof MaterialCardView) {
+            MaterialCardView card = (MaterialCardView) cardFocusCapsule;
+            card.setCardBackgroundColor(primaryColor);
+        }
+
+        // 7. 胶囊内部文字和图标颜色适配
+        if (tvFocusTimer != null) tvFocusTimer.setTextColor(textColor);
+        // 如果胶囊里有播放图标(ImageView)，也建议改色，这里假设它在布局里是第一个 ImageView
+        if (cardFocusCapsule instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) cardFocusCapsule;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof ViewGroup) { // 如果里面还有一层 Layout
+                    ViewGroup inner = (ViewGroup) child;
+                    for (int j = 0; j < inner.getChildCount(); j++) {
+                        View innerChild = inner.getChildAt(j);
+                        if (innerChild instanceof ImageView) {
+                            ((ImageView) innerChild).setColorFilter(textColor);
+                        }
+                    }
                 }
             }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+        }
     }
 
     private void setupClickListeners() {
-        // 切换植物
         if (btnSwitchPlant != null) {
             btnSwitchPlant.setOnClickListener(v -> {
                 String currentType = viewModel.getCurrentPlantTypeStr();
@@ -171,29 +155,10 @@ public class GardenFragment extends Fragment {
                 }
             });
         }
-
-        // 打开白噪音面板
-        if (btnWhiteNoise != null) {
-            btnWhiteNoise.setOnClickListener(v -> {
-                if (cardNoisePanel != null) {
-                    cardNoisePanel.setVisibility(View.VISIBLE);
-                    cardNoisePanel.setAlpha(0f);
-                    cardNoisePanel.animate().alpha(1f).setDuration(200).start();
-                }
-                if (cardFocusPanel != null) cardFocusPanel.setVisibility(View.GONE);
-            });
-        }
-
-        // 关闭白噪音面板
-        if (btnClosePanel != null) {
-            btnClosePanel.setOnClickListener(v -> cardNoisePanel.setVisibility(View.GONE));
-        }
-
-        // 点击底部胶囊 -> 专注逻辑
+        if (btnWhiteNoise != null) btnWhiteNoise.setOnClickListener(v -> showWhiteNoiseDialog());
         if (cardFocusCapsule != null) {
             cardFocusCapsule.setOnClickListener(v -> {
                 if (Boolean.TRUE.equals(viewModel.getIsFocusing().getValue())) {
-                    // 正在专注，询问放弃
                     new AlertDialog.Builder(requireContext())
                             .setTitle("放弃专注？")
                             .setMessage("现在放弃将无法获得积分哦。")
@@ -201,38 +166,134 @@ public class GardenFragment extends Fragment {
                                 viewModel.stopFocus();
                                 Toast.makeText(getActivity(), "专注已停止", Toast.LENGTH_SHORT).show();
                             })
-                            .setNegativeButton("继续", null)
-                            .show();
+                            .setNegativeButton("继续", null).show();
                 } else {
-                    // 没专注，打开选择面板
-                    if (cardFocusPanel != null) {
-                        cardFocusPanel.setVisibility(View.VISIBLE);
-                        cardFocusPanel.setAlpha(0f);
-                        cardFocusPanel.animate().alpha(1f).setDuration(200).start();
-                    }
-                    if (cardNoisePanel != null) cardNoisePanel.setVisibility(View.GONE);
+                    showFocusDurationDialog();
                 }
             });
         }
+    }
 
-        // 专注时长选择
-        View.OnClickListener startFocusListener = v -> {
-            int minutes = 25;
-            if (v.getId() == R.id.btn_focus_45) minutes = 45;
-            if (v.getId() == R.id.btn_focus_60) minutes = 60;
+    // --- 弹窗逻辑 ---
 
-            viewModel.startFocus(minutes);
-            if (cardFocusPanel != null) cardFocusPanel.setVisibility(View.GONE);
-            Toast.makeText(getActivity(), "开始专注 " + minutes + " 分钟", Toast.LENGTH_SHORT).show();
+    private void showWhiteNoiseDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View view = getLayoutInflater().inflate(R.layout.dialog_white_noise, null);
+        builder.setView(view);
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+
+        SeekBar sRain = view.findViewById(R.id.seek_rain);
+        SeekBar sWind = view.findViewById(R.id.seek_wind);
+        SeekBar sBirds = view.findViewById(R.id.seek_birds);
+
+        String currentType = viewModel.getCurrentPlantTypeStr();
+        int colorResId = "daisy".equals(currentType) ? R.color.theme_daisy_text : R.color.theme_tomato_secondary;
+        // 注意：这里白噪音滑块我用了 text 颜色(深绿)或者 secondary 颜色，确保看得清
+        int themeColor = ContextCompat.getColor(requireContext(), colorResId);
+        ColorStateList colorStateList = ColorStateList.valueOf(themeColor);
+
+        setupDialogSeekBar(sRain, "rain", colorStateList);
+        setupDialogSeekBar(sWind, "wind", colorStateList);
+        setupDialogSeekBar(sBirds, "birds", colorStateList);
+
+        dialog.show();
+    }
+
+    private void setupDialogSeekBar(SeekBar seekBar, String type, ColorStateList color) {
+        if (seekBar == null) return;
+        seekBar.setThumbTintList(color);
+        seekBar.setProgressTintList(color);
+        if (isBound && musicService != null) seekBar.setProgress(musicService.getVolume(type));
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (isBound && musicService != null) musicService.setVolume(type, progress);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+    }
+
+    private void showFocusDurationDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View view = getLayoutInflater().inflate(R.layout.dialog_focus_duration, null);
+        builder.setView(view);
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+
+        Button btn25 = view.findViewById(R.id.btn_focus_25);
+        Button btn45 = view.findViewById(R.id.btn_focus_45);
+        Button btn60 = view.findViewById(R.id.btn_focus_60);
+        TextView tvCancel = view.findViewById(R.id.tv_cancel);
+
+        com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btn25, btn45, btn60, tvCancel);
+
+        // ★★★ 适配逻辑：根据主题改变背景和文字 ★★★
+        String currentType = viewModel.getCurrentPlantTypeStr();
+        boolean isDaisy = "daisy".equals(currentType);
+
+        int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
+        int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
+
+        int bgColor = ContextCompat.getColor(requireContext(), bgRes);
+        int textColor = ContextCompat.getColor(requireContext(), textRes);
+
+        ColorStateList bgState = ColorStateList.valueOf(bgColor);
+
+        // 应用颜色
+        configureFocusButton(btn25, bgState, textColor);
+        configureFocusButton(btn45, bgState, textColor);
+        configureFocusButton(btn60, bgState, textColor);
+
+        View.OnClickListener listener = v -> {
+            int mins = 25;
+            if (v.getId() == R.id.btn_focus_45) mins = 45;
+            if (v.getId() == R.id.btn_focus_60) mins = 60;
+            viewModel.startFocus(mins);
+            dialog.dismiss();
+            Toast.makeText(getActivity(), "开始专注 " + mins + " 分钟", Toast.LENGTH_SHORT).show();
         };
 
-        if (btnFocus25 != null) btnFocus25.setOnClickListener(startFocusListener);
-        if (btnFocus45 != null) btnFocus45.setOnClickListener(startFocusListener);
-        if (btnFocus60 != null) btnFocus60.setOnClickListener(startFocusListener);
+        btn25.setOnClickListener(listener);
+        btn45.setOnClickListener(listener);
+        btn60.setOnClickListener(listener);
+        tvCancel.setOnClickListener(v -> dialog.dismiss());
 
-        if (tvCancelFocus != null) {
-            tvCancelFocus.setOnClickListener(v -> cardFocusPanel.setVisibility(View.GONE));
+        dialog.show();
+    }
+
+    private void configureFocusButton(Button btn, ColorStateList bg, int textColor) {
+        btn.setBackgroundTintList(bg);
+        btn.setTextColor(textColor);
+        // 如果按钮有图标，也要变色 (CompoundDrawables)
+        // 假设图标在左边 (index 0)
+        if (btn.getCompoundDrawables()[0] != null) {
+            btn.getCompoundDrawables()[0].setTint(textColor);
         }
+    }
+
+    private void animateViewColor(View view, int colorResId, boolean isBackground) {
+        if (view == null) return;
+        int colorTo = ContextCompat.getColor(requireContext(), colorResId);
+        int colorFrom;
+        if (isBackground && view.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
+            colorFrom = ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor();
+        } else if (!isBackground && view.getBackgroundTintList() != null) {
+            colorFrom = view.getBackgroundTintList().getDefaultColor();
+        } else {
+            if (isBackground) view.setBackgroundColor(colorTo);
+            else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
+            return;
+        }
+        ValueAnimator colorAnimation = ValueAnimator.ofObject(new ArgbEvaluator(), colorFrom, colorTo);
+        colorAnimation.setDuration(500);
+        colorAnimation.addUpdateListener(animator -> {
+            int color = (int) animator.getAnimatedValue();
+            if (isBackground) view.setBackgroundColor(color);
+            else view.setBackgroundTintList(ColorStateList.valueOf(color));
+        });
+        colorAnimation.start();
     }
 
     @Override
@@ -242,17 +303,12 @@ public class GardenFragment extends Fragment {
             Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
             getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
             getActivity().startService(intent);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        } catch (Exception e) { e.printStackTrace(); }
     }
 
     @Override
     public void onStop() {
         super.onStop();
-        if (isBound) {
-            getActivity().unbindService(connection);
-            isBound = false;
-        }
+        if (isBound) { getActivity().unbindService(connection); isBound = false; }
     }
 }

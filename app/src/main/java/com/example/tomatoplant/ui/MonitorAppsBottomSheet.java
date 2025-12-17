@@ -1,164 +1,135 @@
 package com.example.tomatoplant.ui;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.SeekBar;
-import android.widget.TextView;
+import android.widget.TimePicker;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.tomatoplant.R;
-import com.example.tomatoplant.data.entity.AppInfo;
+import com.example.tomatoplant.data.entity.AppInfo; // 引入我们的实体类
+import com.example.tomatoplant.viewmodel.StatsViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
 
-    private RecyclerView rvAppList;
+    private StatsViewModel viewModel;
     private AppListAdapter adapter;
-    private List<AppInfo> appList = new ArrayList<>();
-
-    private SeekBar seekTimeLimit;
-    private TextView tvLimitPreview;
-    private Button btnSave;
-
-    // 用于保存数据的 SharedPreferences 文件名
-    private static final String PREF_NAME = "MonitorPrefs";
-    private static final String KEY_SELECTED_PACKAGES = "selected_packages";
-    private static final String KEY_TIME_LIMIT = "daily_limit_minutes";
+    private TimePicker timePicker;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.dialog_monitor_apps, container, false);
 
-        initViews(view);
-        loadSavedSettings(); // 先加载之前的设定（比如之前的限额）
-        loadInstalledApps(); // 扫描手机里的应用
+        viewModel = new ViewModelProvider(requireActivity()).get(StatsViewModel.class);
+
+        // 1. 初始化 TimePicker
+        timePicker = view.findViewById(R.id.tp_limit_time);
+        timePicker.setIs24HourView(true);
+
+        Integer currentLimit = viewModel.getDailyLimit().getValue();
+        if (currentLimit == null) currentLimit = 60;
+
+        int hour = currentLimit / 60;
+        int minute = currentLimit % 60;
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            timePicker.setHour(hour);
+            timePicker.setMinute(minute);
+        } else {
+            timePicker.setCurrentHour(hour);
+            timePicker.setCurrentMinute(minute);
+        }
+
+        // 2. 初始化列表
+        RecyclerView recyclerView = view.findViewById(R.id.rv_app_list);
+        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+
+        // ★★★ 核心修复：调用 loadInstalledApps 获取 List<AppInfo> ★★★
+        List<AppInfo> appList = loadInstalledApps();
+        adapter = new AppListAdapter(appList);
+
+        // 恢复选中状态
+        Set<String> monitored = viewModel.getMonitoredPackages().getValue();
+        if (monitored != null) {
+            adapter.setSelectedPackages(monitored);
+        }
+
+        recyclerView.setAdapter(adapter);
+
+        // 3. 保存按钮
+        Button btnSave = view.findViewById(R.id.btn_save_monitor);
+        btnSave.setOnClickListener(v -> {
+            int h, m;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                h = timePicker.getHour();
+                m = timePicker.getMinute();
+            } else {
+                h = timePicker.getCurrentHour();
+                m = timePicker.getCurrentMinute();
+            }
+
+            int totalMinutes = h * 60 + m;
+            if (totalMinutes == 0) {
+                Toast.makeText(getContext(), "限额不能为 0 分钟", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            viewModel.setDailyLimit(totalMinutes);
+            viewModel.setMonitoredPackages(adapter.getSelectedPackages());
+
+            Toast.makeText(getContext(), "设置已保存", Toast.LENGTH_SHORT).show();
+            dismiss();
+        });
 
         return view;
     }
 
-    private void initViews(View view) {
-        tvLimitPreview = view.findViewById(R.id.tv_limit_preview);
-        seekTimeLimit = view.findViewById(R.id.seek_time_limit);
-        rvAppList = view.findViewById(R.id.rv_app_list);
-        btnSave = view.findViewById(R.id.btn_save_settings);
+    /**
+     * 加载应用并转换为 List<AppInfo>
+     */
+    private List<AppInfo> loadInstalledApps() {
+        PackageManager pm = requireContext().getPackageManager();
+        List<ApplicationInfo> allApps = pm.getInstalledApplications(PackageManager.GET_META_DATA);
+        List<AppInfo> userApps = new ArrayList<>();
 
-        // 初始化 RecyclerView
-        rvAppList.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new AppListAdapter(appList);
-        rvAppList.setAdapter(adapter);
+        for (ApplicationInfo app : allApps) {
+            boolean isSystemApp = (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            boolean isUpdatedSystemApp = (app.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
 
-        // SeekBar 拖动监听
-        seekTimeLimit.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                tvLimitPreview.setText("每日总限额：" + progress + " 分钟");
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
+            if (!isSystemApp || isUpdatedSystemApp) {
+                if (!app.packageName.equals(requireContext().getPackageName())) {
+                    // ★★★ 转换逻辑：将 System 的 ApplicationInfo 转为 我们的 AppInfo ★★★
+                    String name = app.loadLabel(pm).toString();
+                    String pkg = app.packageName;
+                    Drawable icon = app.loadIcon(pm);
 
-        // 保存按钮点击事件
-        btnSave.setOnClickListener(v -> saveSettings());
-    }
-
-    // 1. 读取保存的设置 (回显)
-    private void loadSavedSettings() {
-        SharedPreferences prefs = requireContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        int savedLimit = prefs.getInt(KEY_TIME_LIMIT, 60); // 默认 60 分钟
-
-        seekTimeLimit.setProgress(savedLimit);
-        tvLimitPreview.setText("每日总限额：" + savedLimit + " 分钟");
-    }
-
-    // 2. 扫描已安装的应用 (耗时操作，要在子线程做)
-    private void loadInstalledApps() {
-        new Thread(() -> {
-            PackageManager pm = requireContext().getPackageManager();
-            List<ApplicationInfo> installedApplications = pm.getInstalledApplications(PackageManager.GET_META_DATA);
-
-            // 获取之前保存的“已勾选名单”
-            SharedPreferences prefs = requireContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-            Set<String> selectedPackages = prefs.getStringSet(KEY_SELECTED_PACKAGES, new HashSet<>());
-
-            List<AppInfo> temp = new ArrayList<>();
-
-            for (ApplicationInfo appInfo : installedApplications) {
-                // 过滤规则：只显示有启动图标的应用 (剔除系统后台服务)
-                // 或者是用户安装的第三方应用
-                if (pm.getLaunchIntentForPackage(appInfo.packageName) != null) {
-
-                    AppInfo app = new AppInfo(
-                            appInfo.loadLabel(pm).toString(),
-                            appInfo.packageName,
-                            appInfo.loadIcon(pm)
-                    );
-
-                    // 如果这个包名在之前的名单里，就设为勾选状态
-                    if (selectedPackages.contains(app.getPackageName())) {
-                        app.setSelected(true);
-                    }
-
-                    // 把自己的APP排除掉 (防止把自己禁了)
-                    if (!app.getPackageName().equals(requireContext().getPackageName())) {
-                        temp.add(app);
-                    }
+                    userApps.add(new AppInfo(name, pkg, icon));
                 }
             }
-
-            // 按名字排序，方便找
-            Collections.sort(temp, (o1, o2) -> o1.getAppName().compareTo(o2.getAppName()));
-
-            // 切回主线程更新 UI
-            new Handler(Looper.getMainLooper()).post(() -> {
-                appList.clear();
-                appList.addAll(temp);
-                adapter.notifyDataSetChanged();
-            });
-
-        }).start();
-    }
-
-    // 3. 保存逻辑
-    private void saveSettings() {
-        SharedPreferences prefs = requireContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-
-        // 保存时长
-        editor.putInt(KEY_TIME_LIMIT, seekTimeLimit.getProgress());
-
-        // 保存勾选的应用包名
-        Set<String> selectedPackages = new HashSet<>();
-        for (AppInfo app : appList) {
-            if (app.isSelected()) {
-                selectedPackages.add(app.getPackageName());
-            }
         }
-        editor.putStringSet(KEY_SELECTED_PACKAGES, selectedPackages);
 
-        editor.apply(); // 提交保存
+        // 按名称排序
+        Collections.sort(userApps, (o1, o2) ->
+                o1.getAppName().compareToIgnoreCase(o2.getAppName()));
 
-        Toast.makeText(getContext(), "设置已保存！开始监测...", Toast.LENGTH_SHORT).show();
-        dismiss(); // 关闭弹窗
+        return userApps;
     }
 }

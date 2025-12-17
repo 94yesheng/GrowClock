@@ -8,17 +8,18 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="tomato_seed">#795548</color>
+    <color name="theme_tomato_bg">#FFFBF7</color>       <color name="theme_tomato_primary">#EF9A9A</color>  <color name="theme_tomato_text">#FFFFFF</color>     <color name="theme_tomato_secondary">#A5D6A7</color><color name="theme_daisy_bg">#FFFEFA</color>        <color name="theme_daisy_primary">#FFF59D</color>   <color name="theme_daisy_text">#558B2F</color>      <color name="theme_daisy_secondary">#DCEDC8</color> <color name="tomato_seed">#795548</color>
     <color name="tomato_sprout">#C5E1A5</color>
     <color name="tomato_adult">#4CAF50</color>
     <color name="tomato_flower">#FF9800</color>
     <color name="tomato_fruit">#F44336</color>
+
     <color name="daisy_seed">#795548</color>
     <color name="daisy_sprout">#F1F8E9</color>
     <color name="daisy_adult">#FFFFFF</color>
     <color name="daisy_flower">#FFF59D</color>
     <color name="daisy_fruit">#FFD600</color>
 
-    <color name="plant_dead">#424242</color>    <color name="plant_withered">#8D6E63</color>
-
+    <color name="plant_dead">#424242</color>
+    <color name="plant_withered">#8D6E63</color>
 </resources>

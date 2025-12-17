@@ -26,21 +26,20 @@ public class StatsViewModel extends AndroidViewModel {
     private final LiveData<Integer> totalPoints;
 
     // ---新增：时长相关---
-    // 存储最近7天的使用时长（单位：分钟），List索引 0=6天前 ... 6=今天
     private final MutableLiveData<List<Integer>> usageDurationData = new MutableLiveData<>();
-    // 存储当前的每日限额（单位：分钟）
     private final MutableLiveData<Integer> dailyLimit = new MutableLiveData<>();
+
+    // ★★★ 新增：监控的应用名单 ★★★
+    private final MutableLiveData<Set<String>> monitoredPackages = new MutableLiveData<>();
 
     public StatsViewModel(@NonNull Application application) {
         super(application);
         AppDatabase db = AppDatabase.getDatabase(application);
 
-        // 1. 初始化积分数据
         totalPoints = db.pointLogDao().getTotalPoints("tomato");
         long sevenDaysAgo = getSevenDaysAgoTimestamp();
         weeklyLogs = db.pointLogDao().getLogsSince(sevenDaysAgo);
 
-        // 2. 初始化时长数据
         loadUsageStats();
     }
 
@@ -50,6 +49,26 @@ public class StatsViewModel extends AndroidViewModel {
     public LiveData<List<Integer>> getUsageDurationData() { return usageDurationData; }
     public LiveData<Integer> getDailyLimit() { return dailyLimit; }
 
+    // ★★★ 新增 Getter ★★★
+    public LiveData<Set<String>> getMonitoredPackages() { return monitoredPackages; }
+
+    // --- ★★★ 新增：保存每日限额 ★★★ ---
+    public void setDailyLimit(int minutes) {
+        dailyLimit.setValue(minutes);
+        SharedPreferences prefs = getApplication().getSharedPreferences("MonitorPrefs", Context.MODE_PRIVATE);
+        prefs.edit().putInt("daily_limit_minutes", minutes).apply();
+    }
+
+    // --- ★★★ 新增：保存监控应用名单 ★★★ ---
+    public void setMonitoredPackages(Set<String> packages) {
+        monitoredPackages.setValue(packages);
+        SharedPreferences prefs = getApplication().getSharedPreferences("MonitorPrefs", Context.MODE_PRIVATE);
+        prefs.edit().putStringSet("selected_packages", packages).apply();
+
+        // 保存后立即刷新一下统计数据
+        loadUsageStats();
+    }
+
     // --- 核心逻辑：加载应用使用时长 ---
     public void loadUsageStats() {
         new Thread(() -> {
@@ -58,53 +77,44 @@ public class StatsViewModel extends AndroidViewModel {
 
             // 1. 获取用户设置
             int limit = prefs.getInt("daily_limit_minutes", 60);
-            dailyLimit.postValue(limit); // 通知 UI 更新限额线
+            dailyLimit.postValue(limit);
 
             Set<String> packages = prefs.getStringSet("selected_packages", new HashSet<>());
+            monitoredPackages.postValue(packages); // 更新 LiveData
 
             // 2. 准备计算 7 天数据
             List<Integer> durations = new ArrayList<>();
             Calendar calendar = Calendar.getInstance();
-
-            // 倒推回 6 天前 (共7天)
             calendar.add(Calendar.DAY_OF_YEAR, -6);
 
             for (int i = 0; i < 7; i++) {
-                // 设置当天的 00:00:00
                 calendar.set(Calendar.HOUR_OF_DAY, 0);
                 calendar.set(Calendar.MINUTE, 0);
                 calendar.set(Calendar.SECOND, 0);
                 calendar.set(Calendar.MILLISECOND, 0);
                 long start = calendar.getTimeInMillis();
 
-                // 设置当天的 23:59:59
                 calendar.set(Calendar.HOUR_OF_DAY, 23);
                 calendar.set(Calendar.MINUTE, 59);
                 calendar.set(Calendar.SECOND, 59);
                 long end = calendar.getTimeInMillis();
 
-                // 查询工具类 (返回毫秒)
                 long timeMs = UsageStatsUtils.getUsageTime(context, packages, start, end);
                 int minutes = (int) (timeMs / 1000 / 60);
-
                 durations.add(minutes);
 
-                // 拨到下一天
                 calendar.add(Calendar.DAY_OF_YEAR, 1);
             }
 
-            // 推送数据给 UI
             usageDurationData.postValue(durations);
 
         }).start();
     }
 
-    // 供 UI 调用：当用户从设置页回来时刷新数据
     public void refreshUsageStats() {
         loadUsageStats();
     }
 
-    // 辅助：计算7天前的时间戳 (用于数据库查询)
     private long getSevenDaysAgoTimestamp() {
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.DAY_OF_YEAR, -6);
