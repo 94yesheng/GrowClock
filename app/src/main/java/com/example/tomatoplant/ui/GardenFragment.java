@@ -1,7 +1,5 @@
 package com.example.tomatoplant.ui;
 
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -25,15 +23,23 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+// ★★★ Media3 ExoPlayer 必须的导入 ★★★
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 
 import com.example.tomatoplant.R;
+import com.example.tomatoplant.data.entity.Task;
 import com.example.tomatoplant.service.WhiteNoiseService;
 import com.example.tomatoplant.viewmodel.GardenViewModel;
+import com.example.tomatoplant.viewmodel.TaskViewModel;
 import com.google.android.material.card.MaterialCardView;
 
 public class GardenFragment extends Fragment {
 
     private GardenViewModel viewModel;
+    private TaskViewModel taskViewModel; // 用于添加任务弹窗
 
     private ConstraintLayout rootLayout;
     private Button btnSwitchPlant;
@@ -41,7 +47,11 @@ public class GardenFragment extends Fragment {
     private View cardFocusCapsule;
     private TextView tvFocusTimer;
     private TextView tvPlantStatus;
-    private ImageView ivPlant;
+
+    // ★★★ 视频播放相关 ★★★
+    private PlayerView playerView;
+    private ExoPlayer player;
+    // (注意：这里不需要 ivPlantFrame 变量了，因为它不需要变)
 
     private WhiteNoiseService musicService;
     private boolean isBound = false;
@@ -53,9 +63,7 @@ public class GardenFragment extends Fragment {
             musicService = binder.getService();
             isBound = true;
         }
-
-        @Override
-        public void onServiceDisconnected(ComponentName arg0) { isBound = false; }
+        @Override public void onServiceDisconnected(ComponentName arg0) { isBound = false; }
     };
 
     @Nullable
@@ -63,9 +71,16 @@ public class GardenFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_garden, container, false);
         initViews(view);
+
         viewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
+        taskViewModel = new ViewModelProvider(requireActivity()).get(TaskViewModel.class);
+
+        // ★★★ 初始化播放器 ★★★
+        initializePlayer();
+
         observeViewModel();
         setupClickListeners();
+
         return view;
     }
 
@@ -73,63 +88,91 @@ public class GardenFragment extends Fragment {
         rootLayout = view.findViewById(R.id.root_layout);
         btnSwitchPlant = view.findViewById(R.id.btn_switch_plant);
         btnWhiteNoise = view.findViewById(R.id.btn_white_noise);
-        ivPlant = view.findViewById(R.id.iv_plant);
+
+        // ★★★ 获取播放器视图 ★★★
+        playerView = view.findViewById(R.id.player_view);
+
         tvPlantStatus = view.findViewById(R.id.tv_plant_stage);
         tvFocusTimer = view.findViewById(R.id.tv_timer);
         cardFocusCapsule = view.findViewById(R.id.card_focus_capsule);
 
-        // 添加 Q 弹动画
         com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btnSwitchPlant, btnWhiteNoise, cardFocusCapsule);
     }
 
+    // ★★★ 初始化 ExoPlayer (循环播放) ★★★
+    private void initializePlayer() {
+        if (player == null) {
+            player = new ExoPlayer.Builder(requireContext()).build();
+            playerView.setPlayer(player);
+            // 设置无限循环
+            player.setRepeatMode(Player.REPEAT_MODE_ONE);
+        }
+    }
+
+    // ★★★ 切换视频源 ★★★
+    private void updateVideo(int rawResId) {
+        if (player == null) return;
+
+        // 构建 raw 资源路径
+        String packageName = requireContext().getPackageName();
+        String uriPath = "android.resource://" + packageName + "/" + rawResId;
+        MediaItem mediaItem = MediaItem.fromUri(uriPath);
+
+        // 加载并播放
+        player.setMediaItem(mediaItem);
+        player.prepare();
+        player.play();
+    }
+
     private void observeViewModel() {
-        viewModel.getPlantColorResId().observe(getViewLifecycleOwner(), colorResId -> {
-            int color = ContextCompat.getColor(requireContext(), colorResId);
-            if (ivPlant != null) ivPlant.setColorFilter(color);
+        // ★★★ 监听视频 ID 变化 ★★★
+        viewModel.getPlantVideoResId().observe(getViewLifecycleOwner(), resId -> {
+            updateVideo(resId);
         });
+
         viewModel.getPlantStageDescription().observe(getViewLifecycleOwner(), desc -> {
             if (tvPlantStatus != null) tvPlantStatus.setText(desc);
         });
+
         viewModel.getTimerText().observe(getViewLifecycleOwner(), text -> {
             if (tvFocusTimer != null) tvFocusTimer.setText(text);
         });
+
         viewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), this::applyTheme);
     }
 
     private void applyTheme(String type) {
         boolean isDaisy = "daisy".equals(type);
 
-        // 1. 定义颜色资源 ID
-        int bgColorRes = isDaisy ? R.color.theme_daisy_bg : R.color.theme_tomato_bg;
-        int primaryColorRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
-        int secondaryColorRes = isDaisy ? R.color.theme_daisy_secondary : R.color.theme_tomato_secondary;
+        int primaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
+        int secondaryRes = isDaisy ? R.color.theme_daisy_secondary : R.color.theme_tomato_secondary;
         int textColorRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
 
-        // 2. 获取颜色整数值
-        int primaryColor = ContextCompat.getColor(requireContext(), primaryColorRes);
-        int secondaryColor = ContextCompat.getColor(requireContext(), secondaryColorRes);
+        int primaryColor = ContextCompat.getColor(requireContext(), primaryRes);
+        int secondaryColor = ContextCompat.getColor(requireContext(), secondaryRes);
         int textColor = ContextCompat.getColor(requireContext(), textColorRes);
 
-        // 4. 应用到切换按钮 (背景 + 文字)
+        // 切换按钮颜色
         if (btnSwitchPlant != null) {
-            animateViewColor(btnSwitchPlant, secondaryColorRes, false);
-            btnSwitchPlant.setTextColor(textColor); // ★★★ 关键：修改文字颜色
+            animateViewColor(btnSwitchPlant, secondaryRes, false);
+            btnSwitchPlant.setTextColor(textColor);
         }
 
-        // 6. 应用到专注胶囊 (MaterialCardView)
+        // 专注胶囊背景色
         if (cardFocusCapsule instanceof MaterialCardView) {
             MaterialCardView card = (MaterialCardView) cardFocusCapsule;
             card.setCardBackgroundColor(primaryColor);
         }
 
-        // 7. 胶囊内部文字和图标颜色适配
+        // 胶囊文字色
         if (tvFocusTimer != null) tvFocusTimer.setTextColor(textColor);
-        // 如果胶囊里有播放图标(ImageView)，也建议改色，这里假设它在布局里是第一个 ImageView
+
+        // 胶囊内图标色
         if (cardFocusCapsule instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) cardFocusCapsule;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
-                if (child instanceof ViewGroup) { // 如果里面还有一层 Layout
+                if (child instanceof ViewGroup) {
                     ViewGroup inner = (ViewGroup) child;
                     for (int j = 0; j < inner.getChildCount(); j++) {
                         View innerChild = inner.getChildAt(j);
@@ -189,7 +232,6 @@ public class GardenFragment extends Fragment {
 
         String currentType = viewModel.getCurrentPlantTypeStr();
         int colorResId = "daisy".equals(currentType) ? R.color.theme_daisy_text : R.color.theme_tomato_secondary;
-        // 注意：这里白噪音滑块我用了 text 颜色(深绿)或者 secondary 颜色，确保看得清
         int themeColor = ContextCompat.getColor(requireContext(), colorResId);
         ColorStateList colorStateList = ColorStateList.valueOf(themeColor);
 
@@ -229,19 +271,15 @@ public class GardenFragment extends Fragment {
 
         com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btn25, btn45, btn60, tvCancel);
 
-        // ★★★ 适配逻辑：根据主题改变背景和文字 ★★★
         String currentType = viewModel.getCurrentPlantTypeStr();
         boolean isDaisy = "daisy".equals(currentType);
 
         int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
         int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
-
         int bgColor = ContextCompat.getColor(requireContext(), bgRes);
         int textColor = ContextCompat.getColor(requireContext(), textRes);
 
         ColorStateList bgState = ColorStateList.valueOf(bgColor);
-
-        // 应用颜色
         configureFocusButton(btn25, bgState, textColor);
         configureFocusButton(btn45, bgState, textColor);
         configureFocusButton(btn60, bgState, textColor);
@@ -266,8 +304,6 @@ public class GardenFragment extends Fragment {
     private void configureFocusButton(Button btn, ColorStateList bg, int textColor) {
         btn.setBackgroundTintList(bg);
         btn.setTextColor(textColor);
-        // 如果按钮有图标，也要变色 (CompoundDrawables)
-        // 假设图标在左边 (index 0)
         if (btn.getCompoundDrawables()[0] != null) {
             btn.getCompoundDrawables()[0].setTint(textColor);
         }
@@ -286,19 +322,20 @@ public class GardenFragment extends Fragment {
             else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
             return;
         }
-        ValueAnimator colorAnimation = ValueAnimator.ofObject(new ArgbEvaluator(), colorFrom, colorTo);
-        colorAnimation.setDuration(500);
-        colorAnimation.addUpdateListener(animator -> {
-            int color = (int) animator.getAnimatedValue();
-            if (isBackground) view.setBackgroundColor(color);
-            else view.setBackgroundTintList(ColorStateList.valueOf(color));
-        });
-        colorAnimation.start();
+        // 简单动画，这里直接设置也行，为了效果保留动画
+        if (isBackground) view.setBackgroundColor(colorTo);
+        else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
     }
+
+    // ★★★ 生命周期管理 (ExoPlayer) ★★★
 
     @Override
     public void onStart() {
         super.onStart();
+        if (android.os.Build.VERSION.SDK_INT > 23) {
+            initializePlayer();
+            if (playerView != null) playerView.onResume();
+        }
         try {
             Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
             getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
@@ -307,8 +344,37 @@ public class GardenFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        if (android.os.Build.VERSION.SDK_INT <= 23 || player == null) {
+            initializePlayer();
+            if (playerView != null) playerView.onResume();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (android.os.Build.VERSION.SDK_INT <= 23) {
+            if (playerView != null) playerView.onPause();
+            releasePlayer();
+        }
+    }
+
+    @Override
     public void onStop() {
         super.onStop();
+        if (android.os.Build.VERSION.SDK_INT > 23) {
+            if (playerView != null) playerView.onPause();
+            releasePlayer();
+        }
         if (isBound) { getActivity().unbindService(connection); isBound = false; }
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            player.release();
+            player = null;
+        }
     }
 }

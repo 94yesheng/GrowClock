@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout
-    android:id="@+id/root_layout"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root_layout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@android:color/transparent">
+    android:layout_height="match_parent">
 
     <Button
         android:id="@+id/btn_switch_plant"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:layout_marginStart="16dp"
+        android:layout_marginTop="60dp"
+        android:layout_marginStart="24dp"
         android:text="切换植物"
         android:textSize="12sp"
         android:backgroundTint="#00796B"
@@ -24,10 +23,10 @@
 
     <ImageView
         android:id="@+id/btn_white_noise"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:layout_marginTop="40dp"
-        android:layout_marginEnd="16dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="60dp"
+        android:layout_marginEnd="24dp"
         android:padding="8dp"
         android:src="@drawable/song"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -35,27 +34,44 @@
         app:layout_constraintEnd_toEndOf="parent"
         tools:tooltipText="白噪音设置" />
 
-    <ImageView
-        android:id="@+id/iv_plant"
-        android:layout_width="280dp"
-        android:layout_height="280dp"
-        android:src="@drawable/shape_plant_circle"
+    <FrameLayout
+        android:id="@+id/video_container"
+        android:layout_width="330dp"
+        android:layout_height="440dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.4" />
+        app:layout_constraintVertical_bias="0.4">
 
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/player_view"
+            android:layout_width="246dp"
+            android:layout_height="336dp"
+            android:layout_gravity="center"
+            android:layout_marginTop="0dp"
+            app:use_controller="false"
+            app:resize_mode="zoom"
+            app:surface_type="surface_view" />
+
+        <ImageView
+            android:id="@+id/iv_plant_frame"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/plant_frame"
+            android:scaleType="fitXY" />
+
+    </FrameLayout>
     <TextView
         android:id="@+id/tv_plant_stage"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="正在加载植物状态..."
+        android:text="正在加载..."
         android:textColor="#004D40"
         android:textSize="18sp"
         android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@id/iv_plant"
+        app:layout_constraintTop_toBottomOf="@id/video_container"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
@@ -63,12 +79,12 @@
         android:id="@+id/card_focus_capsule"
         android:layout_width="wrap_content"
         android:layout_height="56dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginBottom="68dp"
         app:cardCornerRadius="28dp"
         app:cardElevation="8dp"
-        app:cardBackgroundColor="#00796B"
         app:strokeWidth="0dp"
         app:strokeColor="@android:color/transparent"
+        app:cardBackgroundColor="#00796B"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -92,12 +108,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:text="开始专注 (25:00)"
+                android:text="开始专注"
                 android:textColor="@android:color/white"
                 android:textSize="18sp"
                 android:textStyle="bold" />
-
         </LinearLayout>
-
     </com.google.android.material.card.MaterialCardView>
+
 </androidx.constraintlayout.widget.ConstraintLayout>
