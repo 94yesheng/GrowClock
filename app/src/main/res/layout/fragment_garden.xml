@@ -44,15 +44,25 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.4">
 
+        <ImageView
+            android:id="@+id/iv_video_placeholder"
+            android:layout_width="246dp"
+            android:layout_height="336dp"
+            android:layout_gravity="center"
+
+            android:scaleType="centerCrop"
+
+            android:src="@drawable/tomato_stage_0" />
+
         <androidx.media3.ui.PlayerView
             android:id="@+id/player_view"
             android:layout_width="246dp"
             android:layout_height="336dp"
             android:layout_gravity="center"
-            android:layout_marginTop="0dp"
+            app:surface_type="texture_view"
+            app:shutter_background_color="@android:color/transparent"
             app:use_controller="false"
-            app:resize_mode="zoom"
-            app:surface_type="surface_view" />
+            app:resize_mode="zoom" />
 
         <ImageView
             android:id="@+id/iv_plant_frame"

@@ -24,8 +24,11 @@ public class GardenViewModel extends AndroidViewModel {
     // 总分
     private final LiveData<Integer> totalPoints;
 
-    // ★★★ 修改：现在存储的是视频资源 ID (R.raw.xxx) ★★★
+    // 视频资源 ID (R.raw.xxx)
     private final LiveData<Integer> plantVideoResId;
+
+    // 图片资源 ID (R.drawable.xxx) - 用于垫底防闪烁
+    private final LiveData<Integer> plantImageResId;
 
     // 植物状态描述
     private final LiveData<String> plantStageDescription;
@@ -43,18 +46,25 @@ public class GardenViewModel extends AndroidViewModel {
         AppDatabase db = AppDatabase.getDatabase(application);
         pointLogDao = db.pointLogDao();
 
-        // 1. 级联监听：植物类型 -> 总分
+        // 1. 计算总分
         totalPoints = Transformations.switchMap(currentPlantType, type ->
                 pointLogDao.getTotalPoints(type));
 
-        // 2. ★★★ 核心修改：计算视频资源 ID ★★★
+        // 2. 计算视频 ID
         plantVideoResId = Transformations.map(totalPoints, points -> {
             int p = (points == null) ? 0 : points;
             int stage = calculateStage(p);
             return getStageVideoResId(currentPlantType.getValue(), stage);
         });
 
-        // 3. 状态描述
+        // 3. 计算图片 ID (新增)
+        plantImageResId = Transformations.map(totalPoints, points -> {
+            int p = (points == null) ? 0 : points;
+            int stage = calculateStage(p);
+            return getStageImageResId(currentPlantType.getValue(), stage);
+        });
+
+        // 4. 状态描述
         plantStageDescription = Transformations.map(totalPoints, points -> {
             int p = (points == null) ? 0 : points;
             int stage = calculateStage(p);
@@ -70,8 +80,8 @@ public class GardenViewModel extends AndroidViewModel {
     public String getCurrentPlantTypeStr() { return currentPlantType.getValue(); }
     public LiveData<Integer> getTotalPoints() { return totalPoints; }
 
-    // Getter 改名
     public LiveData<Integer> getPlantVideoResId() { return plantVideoResId; }
+    public LiveData<Integer> getPlantImageResId() { return plantImageResId; }
 
     public LiveData<String> getPlantStageDescription() { return plantStageDescription; }
 
@@ -82,10 +92,9 @@ public class GardenViewModel extends AndroidViewModel {
         return stage;
     }
 
-    // ★★★ 修改：返回 R.raw 下的视频文件 ID ★★★
+    // 获取视频资源 (确保你有这些 mp4)
     private int getStageVideoResId(String type, int stage) {
-        int resId = R.raw.tomato_stage_0; // 默认值
-
+        int resId = R.raw.tomato_stage_0;
         if ("tomato".equals(type)) {
             switch (stage) {
                 case 0: resId = R.raw.tomato_stage_0; break;
@@ -110,6 +119,33 @@ public class GardenViewModel extends AndroidViewModel {
         return resId;
     }
 
+    // 获取图片资源 (确保你有这些 png/jpg)
+    private int getStageImageResId(String type, int stage) {
+        int resId = R.drawable.tomato_stage_0;
+        if ("tomato".equals(type)) {
+            switch (stage) {
+                case 0: resId = R.drawable.tomato_stage_0; break;
+                case 1: resId = R.drawable.tomato_stage_1; break;
+                case 2: resId = R.drawable.tomato_stage_2; break;
+                case 3: resId = R.drawable.tomato_stage_3; break;
+                case 4: resId = R.drawable.tomato_stage_4; break;
+                case 5: resId = R.drawable.tomato_stage_5; break;
+                default: resId = R.drawable.tomato_stage_0; break;
+            }
+        } else if ("daisy".equals(type)) {
+            switch (stage) {
+                case 0: resId = R.drawable.daisy_stage_0; break;
+                case 1: resId = R.drawable.daisy_stage_1; break;
+                case 2: resId = R.drawable.daisy_stage_2; break;
+                case 3: resId = R.drawable.daisy_stage_3; break;
+                case 4: resId = R.drawable.daisy_stage_4; break;
+                case 5: resId = R.drawable.daisy_stage_5; break;
+                default: resId = R.drawable.daisy_stage_0; break;
+            }
+        }
+        return resId;
+    }
+
     private String getStageName(int stage) {
         switch (stage) {
             case 0: return "沉睡种子";
@@ -122,7 +158,7 @@ public class GardenViewModel extends AndroidViewModel {
         }
     }
 
-    // --- 倒计时与加分逻辑保持不变 ---
+    // --- 倒计时逻辑 ---
     public LiveData<String> getTimerText() { return _timerText; }
     public LiveData<Boolean> getIsFocusing() { return _isFocusing; }
 

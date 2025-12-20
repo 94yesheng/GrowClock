@@ -18,40 +18,44 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
 import androidx.appcompat.app.AlertDialog;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-// ★★★ Media3 ExoPlayer 必须的导入 ★★★
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.source.LoopingMediaSource;
+import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.ui.PlayerView;
 
 import com.example.tomatoplant.R;
-import com.example.tomatoplant.data.entity.Task;
 import com.example.tomatoplant.service.WhiteNoiseService;
 import com.example.tomatoplant.viewmodel.GardenViewModel;
-import com.example.tomatoplant.viewmodel.TaskViewModel;
 import com.google.android.material.card.MaterialCardView;
 
 public class GardenFragment extends Fragment {
 
     private GardenViewModel viewModel;
-    private TaskViewModel taskViewModel; // 用于添加任务弹窗
 
-    private ConstraintLayout rootLayout;
     private Button btnSwitchPlant;
     private ImageView btnWhiteNoise;
     private View cardFocusCapsule;
     private TextView tvFocusTimer;
     private TextView tvPlantStatus;
 
-    // ★★★ 视频播放相关 ★★★
+    // 播放器相关
     private PlayerView playerView;
     private ExoPlayer player;
-    // (注意：这里不需要 ivPlantFrame 变量了，因为它不需要变)
+    private ImageView ivVideoPlaceholder; // 垫底图
+    private ImageView ivPlantFrame;       // 边框图
+
+    private int currentPlayingResId = -1; // 防止重复加载
 
     private WhiteNoiseService musicService;
     private boolean isBound = false;
@@ -71,26 +75,22 @@ public class GardenFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_garden, container, false);
         initViews(view);
-
         viewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
-        taskViewModel = new ViewModelProvider(requireActivity()).get(TaskViewModel.class);
 
-        // ★★★ 初始化播放器 ★★★
         initializePlayer();
-
         observeViewModel();
         setupClickListeners();
-
         return view;
     }
 
     private void initViews(View view) {
-        rootLayout = view.findViewById(R.id.root_layout);
         btnSwitchPlant = view.findViewById(R.id.btn_switch_plant);
         btnWhiteNoise = view.findViewById(R.id.btn_white_noise);
 
-        // ★★★ 获取播放器视图 ★★★
+        // 绑定 XML 中新的视图 ID
         playerView = view.findViewById(R.id.player_view);
+        ivVideoPlaceholder = view.findViewById(R.id.iv_video_placeholder);
+        ivPlantFrame = view.findViewById(R.id.iv_plant_frame);
 
         tvPlantStatus = view.findViewById(R.id.tv_plant_stage);
         tvFocusTimer = view.findViewById(R.id.tv_timer);
@@ -99,50 +99,85 @@ public class GardenFragment extends Fragment {
         com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btnSwitchPlant, btnWhiteNoise, cardFocusCapsule);
     }
 
-    // ★★★ 初始化 ExoPlayer (循环播放) ★★★
     private void initializePlayer() {
         if (player == null) {
             player = new ExoPlayer.Builder(requireContext()).build();
             playerView.setPlayer(player);
-            // 设置无限循环
-            player.setRepeatMode(Player.REPEAT_MODE_ONE);
+
+            // 关闭默认循环 (由 LoopingMediaSource 接管)
+            player.setRepeatMode(Player.REPEAT_MODE_OFF);
+
+            // ★★★ 核心：淡入动画 ★★★
+            // 视频准备好之前是透明的，底下的 ivVideoPlaceholder 显示静态图
+            // 准备好后，执行淡入，实现无缝启动
+            player.addListener(new Player.Listener() {
+                @Override
+                public void onRenderedFirstFrame() {
+                    if (playerView != null) {
+                        // 画面来了，从透明渐变到显示
+                        playerView.setAlpha(0f);
+                        playerView.animate()
+                                .alpha(1f)
+                                .setDuration(300) // 300ms 淡入
+                                .start();
+                    }
+                }
+            });
         }
     }
 
-    // ★★★ 切换视频源 ★★★
+    @OptIn(markerClass = UnstableApi.class)
     private void updateVideo(int rawResId) {
         if (player == null) return;
 
-        // 构建 raw 资源路径
+        // 防止重复加载导致的闪烁
+        if (currentPlayingResId == rawResId && player.isPlaying()) return;
+
+        currentPlayingResId = rawResId;
+
+        // ★★★ 切换前先隐藏视频层，露出底下的静态图片 ★★★
+        playerView.setAlpha(0f);
+
         String packageName = requireContext().getPackageName();
         String uriPath = "android.resource://" + packageName + "/" + rawResId;
         MediaItem mediaItem = MediaItem.fromUri(uriPath);
 
-        // 加载并播放
-        player.setMediaItem(mediaItem);
+        // 使用 LoopingMediaSource 实现更平滑的循环
+        DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(requireContext());
+        MediaSource mediaSource = new DefaultMediaSourceFactory(dataSourceFactory).createMediaSource(mediaItem);
+        LoopingMediaSource loopingSource = new LoopingMediaSource(mediaSource);
+
+        player.setMediaSource(loopingSource);
         player.prepare();
         player.play();
     }
 
     private void observeViewModel() {
-        // ★★★ 监听视频 ID 变化 ★★★
+        // 1. 监听视频 ID
         viewModel.getPlantVideoResId().observe(getViewLifecycleOwner(), resId -> {
             updateVideo(resId);
         });
 
+        // 2. 监听图片 ID (更新垫底图)
+        viewModel.getPlantImageResId().observe(getViewLifecycleOwner(), resId -> {
+            if (ivVideoPlaceholder != null) {
+                ivVideoPlaceholder.setImageResource(resId);
+            }
+        });
+
+        // 其他监听
         viewModel.getPlantStageDescription().observe(getViewLifecycleOwner(), desc -> {
             if (tvPlantStatus != null) tvPlantStatus.setText(desc);
         });
-
         viewModel.getTimerText().observe(getViewLifecycleOwner(), text -> {
             if (tvFocusTimer != null) tvFocusTimer.setText(text);
         });
-
         viewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), this::applyTheme);
     }
 
     private void applyTheme(String type) {
         boolean isDaisy = "daisy".equals(type);
+        // 注意：因为 XML 里只有一张 frame 图片，这里不再需要切换 ivPlantFrame 的图
 
         int primaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
         int secondaryRes = isDaisy ? R.color.theme_daisy_secondary : R.color.theme_tomato_secondary;
@@ -152,22 +187,19 @@ public class GardenFragment extends Fragment {
         int secondaryColor = ContextCompat.getColor(requireContext(), secondaryRes);
         int textColor = ContextCompat.getColor(requireContext(), textColorRes);
 
-        // 切换按钮颜色
         if (btnSwitchPlant != null) {
             animateViewColor(btnSwitchPlant, secondaryRes, false);
             btnSwitchPlant.setTextColor(textColor);
         }
 
-        // 专注胶囊背景色
         if (cardFocusCapsule instanceof MaterialCardView) {
             MaterialCardView card = (MaterialCardView) cardFocusCapsule;
             card.setCardBackgroundColor(primaryColor);
         }
 
-        // 胶囊文字色
         if (tvFocusTimer != null) tvFocusTimer.setTextColor(textColor);
 
-        // 胶囊内图标色
+        // 处理胶囊内部图标颜色
         if (cardFocusCapsule instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) cardFocusCapsule;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -185,6 +217,78 @@ public class GardenFragment extends Fragment {
         }
     }
 
+    private void animateViewColor(View view, int colorResId, boolean isBackground) {
+        if (view == null) return;
+        int colorTo = ContextCompat.getColor(requireContext(), colorResId);
+        if (isBackground) view.setBackgroundColor(colorTo);
+        else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
+    }
+
+    // --- 生命周期与状态恢复 ---
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (android.os.Build.VERSION.SDK_INT > 23) {
+            initializePlayer();
+            if (playerView != null) playerView.onResume();
+            restoreCurrentVideo(); // 恢复播放
+        }
+        // 绑定服务
+        try {
+            Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
+            getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
+            getActivity().startService(intent);
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (android.os.Build.VERSION.SDK_INT <= 23 || player == null) {
+            initializePlayer();
+            if (playerView != null) playerView.onResume();
+            restoreCurrentVideo(); // 恢复播放
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (android.os.Build.VERSION.SDK_INT <= 23) {
+            if (playerView != null) playerView.onPause();
+            releasePlayer();
+        }
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (android.os.Build.VERSION.SDK_INT > 23) {
+            if (playerView != null) playerView.onPause();
+            releasePlayer();
+        }
+        if (isBound) { getActivity().unbindService(connection); isBound = false; }
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+    }
+
+    // 切回来时，强制重新加载当前视频
+    private void restoreCurrentVideo() {
+        if (viewModel != null && viewModel.getPlantVideoResId().getValue() != null) {
+            // 重置 ID 以便通过 updateVideo 的检查
+            int id = viewModel.getPlantVideoResId().getValue();
+            currentPlayingResId = -1;
+            updateVideo(id);
+        }
+    }
+
+    // --- 监听点击事件与弹窗 (保持原有逻辑) ---
     private void setupClickListeners() {
         if (btnSwitchPlant != null) {
             btnSwitchPlant.setOnClickListener(v -> {
@@ -216,8 +320,6 @@ public class GardenFragment extends Fragment {
             });
         }
     }
-
-    // --- 弹窗逻辑 ---
 
     private void showWhiteNoiseDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
@@ -273,16 +375,11 @@ public class GardenFragment extends Fragment {
 
         String currentType = viewModel.getCurrentPlantTypeStr();
         boolean isDaisy = "daisy".equals(currentType);
-
         int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
         int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
         int bgColor = ContextCompat.getColor(requireContext(), bgRes);
         int textColor = ContextCompat.getColor(requireContext(), textRes);
-
         ColorStateList bgState = ColorStateList.valueOf(bgColor);
-        configureFocusButton(btn25, bgState, textColor);
-        configureFocusButton(btn45, bgState, textColor);
-        configureFocusButton(btn60, bgState, textColor);
 
         View.OnClickListener listener = v -> {
             int mins = 25;
@@ -293,88 +390,11 @@ public class GardenFragment extends Fragment {
             Toast.makeText(getActivity(), "开始专注 " + mins + " 分钟", Toast.LENGTH_SHORT).show();
         };
 
-        btn25.setOnClickListener(listener);
-        btn45.setOnClickListener(listener);
-        btn60.setOnClickListener(listener);
+        btn25.setBackgroundTintList(bgState); btn25.setTextColor(textColor); btn25.setOnClickListener(listener);
+        btn45.setBackgroundTintList(bgState); btn45.setTextColor(textColor); btn45.setOnClickListener(listener);
+        btn60.setBackgroundTintList(bgState); btn60.setTextColor(textColor); btn60.setOnClickListener(listener);
         tvCancel.setOnClickListener(v -> dialog.dismiss());
 
         dialog.show();
-    }
-
-    private void configureFocusButton(Button btn, ColorStateList bg, int textColor) {
-        btn.setBackgroundTintList(bg);
-        btn.setTextColor(textColor);
-        if (btn.getCompoundDrawables()[0] != null) {
-            btn.getCompoundDrawables()[0].setTint(textColor);
-        }
-    }
-
-    private void animateViewColor(View view, int colorResId, boolean isBackground) {
-        if (view == null) return;
-        int colorTo = ContextCompat.getColor(requireContext(), colorResId);
-        int colorFrom;
-        if (isBackground && view.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
-            colorFrom = ((android.graphics.drawable.ColorDrawable) view.getBackground()).getColor();
-        } else if (!isBackground && view.getBackgroundTintList() != null) {
-            colorFrom = view.getBackgroundTintList().getDefaultColor();
-        } else {
-            if (isBackground) view.setBackgroundColor(colorTo);
-            else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
-            return;
-        }
-        // 简单动画，这里直接设置也行，为了效果保留动画
-        if (isBackground) view.setBackgroundColor(colorTo);
-        else view.setBackgroundTintList(ColorStateList.valueOf(colorTo));
-    }
-
-    // ★★★ 生命周期管理 (ExoPlayer) ★★★
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        if (android.os.Build.VERSION.SDK_INT > 23) {
-            initializePlayer();
-            if (playerView != null) playerView.onResume();
-        }
-        try {
-            Intent intent = new Intent(getActivity(), WhiteNoiseService.class);
-            getActivity().bindService(intent, connection, Context.BIND_AUTO_CREATE);
-            getActivity().startService(intent);
-        } catch (Exception e) { e.printStackTrace(); }
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (android.os.Build.VERSION.SDK_INT <= 23 || player == null) {
-            initializePlayer();
-            if (playerView != null) playerView.onResume();
-        }
-    }
-
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (android.os.Build.VERSION.SDK_INT <= 23) {
-            if (playerView != null) playerView.onPause();
-            releasePlayer();
-        }
-    }
-
-    @Override
-    public void onStop() {
-        super.onStop();
-        if (android.os.Build.VERSION.SDK_INT > 23) {
-            if (playerView != null) playerView.onPause();
-            releasePlayer();
-        }
-        if (isBound) { getActivity().unbindService(connection); isBound = false; }
-    }
-
-    private void releasePlayer() {
-        if (player != null) {
-            player.release();
-            player = null;
-        }
     }
 }
