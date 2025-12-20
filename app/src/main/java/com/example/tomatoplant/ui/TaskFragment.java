@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -26,17 +25,17 @@ import com.example.tomatoplant.viewmodel.GardenViewModel;
 import com.example.tomatoplant.viewmodel.TaskViewModel;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 public class TaskFragment extends Fragment {
 
     private TaskViewModel taskViewModel;
-    private GardenViewModel gardenViewModel; // 引用共享 VM
+    private GardenViewModel gardenViewModel;
 
     private RecyclerView recyclerView;
     private TaskAdapter adapter;
     private View rootLayout;
     private TextView tvHeader;
+    private TextView tvSubHeader; // 记得在xml加id或者这里加上findViewById
     private ExtendedFloatingActionButton fab;
 
     @Nullable
@@ -46,26 +45,22 @@ public class TaskFragment extends Fragment {
 
         rootLayout = view.findViewById(R.id.root_layout_task);
         tvHeader = view.findViewById(R.id.tv_header);
+        tvSubHeader = view.findViewById(R.id.tv_sub_header);
         fab = view.findViewById(R.id.fab_add_task);
 
-        // 1. RecyclerView 设置
         recyclerView = view.findViewById(R.id.recycler_view_tasks);
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new TaskAdapter();
         recyclerView.setAdapter(adapter);
 
-        // 2. ViewModel 设置
         taskViewModel = new ViewModelProvider(this).get(TaskViewModel.class);
-        // ★★★ 关键：使用 requireActivity() 获取共享的 GardenViewModel
         gardenViewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
 
-        // 3. 观察任务数据
-        taskViewModel.getAllTasks().observe(getViewLifecycleOwner(), tasks -> {
-            adapter.setTasks(tasks);
-        });
+        taskViewModel.getAllTasks().observe(getViewLifecycleOwner(), tasks -> adapter.setTasks(tasks));
 
-        // 4. ★★★ 观察主题变化 ★★★
-        gardenViewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), this::applyTheme);
+        // --- 修改：联合观察 ---
+        gardenViewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), type -> updateTheme());
+        gardenViewModel.getIsNightMode().observe(getViewLifecycleOwner(), isNight -> updateTheme());
 
         setupSwipeToDelete();
         setupListeners();
@@ -73,39 +68,129 @@ public class TaskFragment extends Fragment {
         return view;
     }
 
-    private void applyTheme(String type) {
+    private void updateTheme() {
+        String type = gardenViewModel.getCurrentPlantTypeStr();
+        Boolean isNightObj = gardenViewModel.getIsNightMode().getValue();
+        applyTheme(type, isNightObj != null && isNightObj);
+    }
+
+    private void applyTheme(String type, boolean isNightMode) {
         boolean isDaisy = "daisy".equals(type);
+        int contextColorPrimary;
+        int contextColorText;
+        int fabBgColor;
+        int fabTextColor;
+        int adapterThemeColor;
+        int adapterTextColor;
 
-        // 1. 获取颜色资源ID
-        int primaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
-        // 雏菊标题用文字色(绿)，番茄标题用主色(粉)
-        int headerTextRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_primary;
-        int commonTextRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
+        if (isNightMode) {
+            // === 夜间模式配色 ===
+            // 标题：浅灰色
+            contextColorText = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
+            // FAB 背景：深灰色
+            fabBgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey);
+            // FAB 文字/图标：浅灰色
+            fabTextColor = contextColorText;
 
-        // 2. 解析颜色
-        int primaryColor = ContextCompat.getColor(requireContext(), primaryRes);
-        int headerColor = ContextCompat.getColor(requireContext(), headerTextRes);
-        int commonTextColor = ContextCompat.getColor(requireContext(), commonTextRes);
+            // Adapter 主题色：用稍微亮一点的灰
+            adapterThemeColor = Color.parseColor("#616161");
+            // Adapter 未完成任务文字：浅灰色
+            adapterTextColor = Color.parseColor("#E0E0E0");
 
-        // 3. ★★★ 修复：标题使用专门的 headerColor ★★★
-        tvHeader.setTextColor(headerColor);
+        } else {
+            // === 日间模式配色 (原有逻辑) ===
+            int primaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
+            int headerTextRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_primary;
+            int commonTextRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
 
-        // 4. FAB 按钮设置
-        fab.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
+            contextColorText = ContextCompat.getColor(requireContext(), headerTextRes);
+            fabBgColor = ContextCompat.getColor(requireContext(), primaryRes);
+            fabTextColor = isDaisy ? ContextCompat.getColor(requireContext(), commonTextRes) : Color.WHITE;
 
-        // FAB 内容颜色：雏菊用绿，番茄用白
-        int fabContentColor = isDaisy ? commonTextColor : Color.WHITE;
-        fab.setIconTint(ColorStateList.valueOf(fabContentColor));
-        fab.setTextColor(fabContentColor);
+            adapterThemeColor = fabBgColor;
+            adapterTextColor = fabTextColor;
+        }
 
-        // 5. Adapter 设置
+        // 应用颜色
+        tvHeader.setTextColor(contextColorText);
+        if(tvSubHeader != null) tvSubHeader.setTextColor(isNightMode ? Color.parseColor("#757575") : Color.parseColor("#757575")); // 副标题保持灰色即可
+
+        fab.setBackgroundTintList(ColorStateList.valueOf(fabBgColor));
+        fab.setIconTint(ColorStateList.valueOf(fabTextColor));
+        fab.setTextColor(fabTextColor);
+
         if (adapter != null) {
-            // Chip 文字色：雏菊用绿，番茄用白
-            int chipTextColor = isDaisy ? commonTextColor : Color.WHITE;
-            adapter.setThemeColor(primaryColor, chipTextColor);
+            adapter.setThemeColor(adapterThemeColor, adapterTextColor);
         }
     }
 
+    private void showAddTaskDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        View view = getLayoutInflater().inflate(R.layout.dialog_add_task, null);
+        builder.setView(view);
+
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        }
+
+        EditText input = view.findViewById(R.id.et_task_title);
+        android.widget.RadioGroup radioGroup = view.findViewById(R.id.rg_frequency);
+        com.google.android.material.button.MaterialButton btnConfirm = view.findViewById(R.id.btn_confirm_add);
+        com.google.android.material.textfield.TextInputLayout inputLayout = view.findViewById(R.id.input_layout_task);
+
+        // 获取当前状态
+        String currentType = gardenViewModel.getCurrentPlantType().getValue();
+        Boolean isNight = gardenViewModel.getIsNightMode().getValue();
+        boolean isNightMode = isNight != null && isNight;
+        boolean isDaisy = "daisy".equals(currentType);
+
+        int bgColor;
+        int textColor;
+        int borderColor;
+
+        if (isNightMode) {
+            bgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey);
+            textColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
+            borderColor = Color.parseColor("#616161");
+            // 输入框文字颜色修正
+            input.setTextColor(textColor);
+            input.setHintTextColor(Color.GRAY);
+        } else {
+            int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
+            int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
+            int borderRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_primary;
+
+            bgColor = ContextCompat.getColor(requireContext(), bgRes);
+            textColor = ContextCompat.getColor(requireContext(), textRes);
+            borderColor = ContextCompat.getColor(requireContext(), borderRes);
+        }
+
+        btnConfirm.setBackgroundTintList(ColorStateList.valueOf(bgColor));
+        btnConfirm.setTextColor(textColor);
+        inputLayout.setBoxStrokeColor(borderColor);
+        inputLayout.setHintTextColor(ColorStateList.valueOf(borderColor));
+
+        btnConfirm.setOnClickListener(v -> {
+            String taskTitle = input.getText().toString();
+            int selectedId = radioGroup.getCheckedRadioButtonId();
+            int frequencyType = 0;
+            if (selectedId == R.id.rb_daily) frequencyType = 1;
+            else if (selectedId == R.id.rb_workday) frequencyType = 2;
+
+            if (!taskTitle.isEmpty()) {
+                Task newTask = new Task(taskTitle, frequencyType, 10);
+                taskViewModel.insert(newTask);
+                dialog.dismiss();
+            } else {
+                input.setError("请输入任务内容");
+            }
+        });
+
+        dialog.show();
+    }
+
+    // ... setupSwipeToDelete 和 setupListeners 保持不变 ...
     private void setupSwipeToDelete() {
         new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
             @Override
@@ -130,65 +215,5 @@ public class TaskFragment extends Fragment {
         });
 
         fab.setOnClickListener(v -> showAddTaskDialog());
-    }
-
-    private void showAddTaskDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
-        View view = getLayoutInflater().inflate(R.layout.dialog_add_task, null);
-        builder.setView(view);
-
-        AlertDialog dialog = builder.create();
-
-        // ★★★ 设置透明背景 ★★★
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        }
-
-        // 绑定控件
-        EditText input = view.findViewById(R.id.et_task_title);
-        android.widget.RadioGroup radioGroup = view.findViewById(R.id.rg_frequency);
-        com.google.android.material.button.MaterialButton btnConfirm = view.findViewById(R.id.btn_confirm_add);
-        com.google.android.material.textfield.TextInputLayout inputLayout = view.findViewById(R.id.input_layout_task);
-
-        // 动态主题适配
-        String currentType = gardenViewModel.getCurrentPlantType().getValue();
-        boolean isDaisy = "daisy".equals(currentType);
-
-        int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
-        int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
-
-        // 辅色用于输入框边框
-        int borderRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_primary;
-
-        int bgColor = ContextCompat.getColor(requireContext(), bgRes);
-        int textColor = ContextCompat.getColor(requireContext(), textRes);
-        int borderColor = ContextCompat.getColor(requireContext(), borderRes);
-
-        // 应用
-        btnConfirm.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bgColor));
-        btnConfirm.setTextColor(textColor); // ★★★ 记得设置文字颜色
-
-        inputLayout.setBoxStrokeColor(borderColor);
-        inputLayout.setHintTextColor(android.content.res.ColorStateList.valueOf(borderColor));
-
-        // 点击逻辑
-        btnConfirm.setOnClickListener(v -> {
-            String taskTitle = input.getText().toString();
-            int selectedId = radioGroup.getCheckedRadioButtonId();
-            int frequencyType = 0;
-
-            if (selectedId == R.id.rb_daily) frequencyType = 1;
-            else if (selectedId == R.id.rb_workday) frequencyType = 2;
-
-            if (!taskTitle.isEmpty()) {
-                Task newTask = new Task(taskTitle, frequencyType, 10);
-                taskViewModel.insert(newTask);
-                dialog.dismiss();
-            } else {
-                input.setError("请输入任务内容");
-            }
-        });
-
-        dialog.show();
     }
 }

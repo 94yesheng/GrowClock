@@ -7,19 +7,81 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <Button
-        android:id="@+id/btn_switch_plant"
+    <LinearLayout
+        android:id="@+id/menu_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
         android:layout_marginTop="60dp"
         android:layout_marginStart="24dp"
-        android:text="切换植物"
-        android:textSize="12sp"
-        android:backgroundTint="#00796B"
-        app:strokeWidth="0dp"
-        app:strokeColor="@android:color/transparent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        android:elevation="10dp">
+
+        <ImageButton
+            android:id="@+id/btn_menu_trigger"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/shape_circle"
+            android:src="@drawable/ic_baseline_swap_vert_24"
+            app:tint="@android:color/white"
+            android:rotation="90"
+            android:contentDescription="切换主题菜单"
+            android:elevation="4dp"
+            android:stateListAnimator="@null"/>
+
+        <View
+            android:id="@+id/menu_connector_line"
+            android:layout_width="2dp"
+            android:layout_height="16dp"
+            android:background="#BDBDBD"
+            android:visibility="gone"/>
+
+        <LinearLayout
+            android:id="@+id/ll_theme_options"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btn_option_tomato"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/shape_circle"
+                android:backgroundTint="@color/theme_tomato_primary"
+                android:src="@android:drawable/star_on"
+                app:tint="@android:color/white"
+                android:elevation="4dp"
+                android:contentDescription="番茄主题"/>
+
+            <ImageButton
+                android:id="@+id/btn_option_daisy"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/shape_circle"
+                android:backgroundTint="@color/theme_daisy_primary"
+                android:src="@android:drawable/star_on"
+                app:tint="@color/theme_daisy_text"
+                android:elevation="4dp"
+                android:contentDescription="雏菊主题"/>
+
+            <ImageButton
+                android:id="@+id/btn_option_night"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/shape_circle"
+                android:backgroundTint="#424242"
+                android:src="@drawable/ic_moon_24"
+                app:tint="#BDBDBD"
+                android:elevation="4dp"
+                android:contentDescription="夜间模式"/>
+
+        </LinearLayout>
+    </LinearLayout>
 
     <ImageView
         android:id="@+id/btn_white_noise"
@@ -49,9 +111,7 @@
             android:layout_width="246dp"
             android:layout_height="336dp"
             android:layout_gravity="center"
-
             android:scaleType="centerCrop"
-
             android:src="@drawable/tomato_stage_0" />
 
         <androidx.media3.ui.PlayerView
@@ -72,6 +132,7 @@
             android:scaleType="fitXY" />
 
     </FrameLayout>
+
     <TextView
         android:id="@+id/tv_plant_stage"
         android:layout_width="wrap_content"

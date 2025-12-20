@@ -6,6 +6,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.TransitionDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsetsController;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -29,80 +31,106 @@ public class MainActivity extends AppCompatActivity {
 
     private GardenViewModel sharedViewModel;
     private ViewPager2 viewPager;
-    private ImageView ivGlobalBackground; // 专门用于显示背景的 ImageView
+    private ImageView ivGlobalBackground;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 1. 获取背景 ImageView (在 layout 中设置了 centerCrop 以防止拉伸)
         ivGlobalBackground = findViewById(R.id.iv_global_background);
-
-        // 2. 设置 ViewPager
         viewPager = findViewById(R.id.viewPager);
-        MainPagerAdapter adapter = new MainPagerAdapter(this);
-        viewPager.setAdapter(adapter);
-        viewPager.setCurrentItem(1, false); // 默认选中中间的花园页
+        viewPager.setAdapter(new MainPagerAdapter(this));
+        viewPager.setCurrentItem(1, false);
 
-        // 3. 获取 ViewModel 并观察主题
         sharedViewModel = new ViewModelProvider(this).get(GardenViewModel.class);
-        sharedViewModel.getCurrentPlantType().observe(this, this::applyThemeBackground);
 
-        // 4. 权限申请 (Android 13+)
+        // --- 修改：联合观察植物类型和夜间模式 ---
+        sharedViewModel.getCurrentPlantType().observe(this, type -> updateGlobalTheme());
+        sharedViewModel.getIsNightMode().observe(this, isNight -> updateGlobalTheme());
+        // ------------------------------------
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
             }
         }
 
-        // 5. 调度后台任务
         scheduleDailyReminder();
         scheduleDailySettlement();
     }
 
     /**
-     * 切换背景图片
-     * 直接设置给 ImageView，依靠 XML 中的 scaleType="centerCrop" 保证图片比例正常
+     * 统一更新背景和状态栏
      */
-    private void applyThemeBackground(String type) {
-        int targetResId = "daisy".equals(type) ? R.drawable.flower_background : R.drawable.tomato_background;
+    private void updateGlobalTheme() {
+        String type = sharedViewModel.getCurrentPlantTypeStr();
+        Boolean isNightObj = sharedViewModel.getIsNightMode().getValue();
+        boolean isNight = isNightObj != null && isNightObj;
 
-        // 1. 获取目标图片
+        // 1. 决定背景图
+        int targetResId;
+        if (isNight) {
+            targetResId = R.drawable.night_bg; // 夜间背景
+        } else {
+            targetResId = "daisy".equals(type) ? R.drawable.flower_background : R.drawable.tomato_background;
+        }
+
+        applyBackgroundTransition(targetResId);
+        updateStatusBar(isNight);
+    }
+
+    private void applyBackgroundTransition(int targetResId) {
         Drawable nextDrawable = ContextCompat.getDrawable(this, targetResId);
-
-        // 2. 获取当前正在显示的图片作为动画起点
         Drawable currentDrawable = ivGlobalBackground.getDrawable();
 
-        // 如果当前没有图片，直接设置，不走动画
         if (currentDrawable == null) {
             ivGlobalBackground.setImageResource(targetResId);
             return;
         }
 
-        // ★★★ 防止 TransitionDrawable 无限嵌套 ★★★
-        // 如果用户点击很快，上一次动画还没结束，currentDrawable 本身就是一个 TransitionDrawable。
-        // 我们需要从它里面提取出“最后一帧”作为新的起点，否则图层会越叠越多导致崩溃。
         if (currentDrawable instanceof TransitionDrawable) {
-            TransitionDrawable oldTransition = (TransitionDrawable) currentDrawable;
-            // 取出图层1 (即上一次动画的目标图)
-            currentDrawable = oldTransition.getDrawable(1);
+            currentDrawable = ((TransitionDrawable) currentDrawable).getDrawable(1);
         }
 
-        // 3. 创建过渡层：[旧图, 新图]
+        // 比较 resource id 有点困难，这里简单判断：如果已经是同一张图视觉上不会有大问题
+        // 或者直接执行动画
         TransitionDrawable transitionDrawable = new TransitionDrawable(new Drawable[]{
                 currentDrawable,
                 nextDrawable
         });
-
-        // 4. 开启 CrossFade (让旧图渐隐的同时新图渐显，视觉更柔和)
         transitionDrawable.setCrossFadeEnabled(true);
-
-        // 5. 设置给 ImageView 并开始播放
         ivGlobalBackground.setImageDrawable(transitionDrawable);
-        transitionDrawable.startTransition(500); // 500毫秒动画时长
+        transitionDrawable.startTransition(500);
     }
 
+    /**
+     * 更新状态栏颜色 (黑字/白字)
+     */
+    /**
+     * 更新状态栏颜色 (黑字/白字)
+     */
+    private void updateStatusBar(boolean isNight) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                // 修正：这里必须是 APPEARANCE_LIGHT_STATUS_BARS (注意最后的 S)
+                int appearance = isNight ? 0 : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                controller.setSystemBarsAppearance(appearance, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (isNight) {
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; // 清除标志，文字变白
+            } else {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;  // 设置标志，文字变黑
+            }
+            decor.setSystemUiVisibility(flags);
+        }
+    }
+
+    // ... scheduleDailyReminder 等保持不变 ...
     private void scheduleDailyReminder() {
         Calendar currentDate = Calendar.getInstance();
         Calendar dueDate = Calendar.getInstance();

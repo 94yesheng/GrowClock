@@ -31,4 +31,14 @@ public interface TaskDao {
     // 界面上显示的列表会自动刷新，不需要你手动去刷新！
     @Query("SELECT * FROM tasks ORDER BY id DESC")
     LiveData<List<Task>> getAllTasks();
+
+    // --- 新增以下两个方法 ---
+
+    // 1. 同步获取所有已完成的任务 (供后台 Worker 使用，不需要 LiveData)
+    @Query("SELECT * FROM tasks WHERE isCompleted = 1")
+    List<Task> getCompletedTasksSync();
+
+    // 2. 批量更新任务 (用于一次性重置多个任务的状态)
+    @Update
+    void updateTasks(List<Task> tasks);
 }

@@ -21,7 +21,7 @@ public class GardenViewModel extends AndroidViewModel {
     // 当前植物类型 (默认番茄)
     private final MutableLiveData<String> currentPlantType = new MutableLiveData<>("tomato");
 
-    // 总分
+    // 总分 (注意：这是一个观察数据库的 LiveData，不能手动 setValue)
     private final LiveData<Integer> totalPoints;
 
     // 视频资源 ID (R.raw.xxx)
@@ -36,6 +36,8 @@ public class GardenViewModel extends AndroidViewModel {
     // 倒计时变量
     private final MutableLiveData<String> _timerText = new MutableLiveData<>("开始专注");
     private final MutableLiveData<Boolean> _isFocusing = new MutableLiveData<>(false);
+    // --- 新增：夜间模式状态 ---
+    private final MutableLiveData<Boolean> _isNightMode = new MutableLiveData<>(false); // 默认关闭
     private CountDownTimer countDownTimer;
 
     private static final int POINTS_PER_STAGE = 200;
@@ -47,6 +49,7 @@ public class GardenViewModel extends AndroidViewModel {
         pointLogDao = db.pointLogDao();
 
         // 1. 计算总分
+        // 逻辑：当 currentPlantType 改变时，自动去数据库查该植物的分数
         totalPoints = Transformations.switchMap(currentPlantType, type ->
                 pointLogDao.getTotalPoints(type));
 
@@ -57,7 +60,7 @@ public class GardenViewModel extends AndroidViewModel {
             return getStageVideoResId(currentPlantType.getValue(), stage);
         });
 
-        // 3. 计算图片 ID (新增)
+        // 3. 计算图片 ID
         plantImageResId = Transformations.map(totalPoints, points -> {
             int p = (points == null) ? 0 : points;
             int stage = calculateStage(p);
@@ -72,8 +75,32 @@ public class GardenViewModel extends AndroidViewModel {
         });
     }
 
-    public void switchPlant(String newType) {
-        currentPlantType.setValue(newType);
+    /**
+     * 切换植物类型
+     * 修改点：去掉了 totalPoints.setValue(0)，因为 switchMap 会自动处理数据更新
+     */
+    public void setPlantType(String type) {
+        if (type != null && !type.equals(currentPlantType.getValue())) {
+            currentPlantType.setValue(type);
+            // 这里不需要手动设置 totalPoints 为 0。
+            // 流程：currentPlantType 变了 -> switchMap 触发 -> 数据库查询新植物积分 -> totalPoints 自动更新
+        }
+    }
+
+
+    // 对外暴露观察者
+    public LiveData<Boolean> getIsNightMode() {
+        return _isNightMode;
+    }
+
+    // 切换夜间模式的方法
+    public void toggleNightMode() {
+        Boolean current = _isNightMode.getValue();
+        _isNightMode.setValue(current == null ? true : !current);
+    }
+
+    public void switchPlant(String targetType) {
+        setPlantType(targetType);
     }
 
     public LiveData<String> getCurrentPlantType() { return currentPlantType; }
@@ -92,7 +119,7 @@ public class GardenViewModel extends AndroidViewModel {
         return stage;
     }
 
-    // 获取视频资源 (确保你有这些 mp4)
+    // 获取视频资源
     private int getStageVideoResId(String type, int stage) {
         int resId = R.raw.tomato_stage_0;
         if ("tomato".equals(type)) {
@@ -119,7 +146,7 @@ public class GardenViewModel extends AndroidViewModel {
         return resId;
     }
 
-    // 获取图片资源 (确保你有这些 png/jpg)
+    // 获取图片资源
     private int getStageImageResId(String type, int stage) {
         int resId = R.drawable.tomato_stage_0;
         if ("tomato".equals(type)) {
@@ -195,6 +222,7 @@ public class GardenViewModel extends AndroidViewModel {
         AppDatabase.databaseWriteExecutor.execute(() -> {
             String type = currentPlantType.getValue();
             if (type == null) type = "tomato";
+            // 确保你的 PointLog 实体有 type 字段，如果没有，需要修改 PointLog
             pointLogDao.insert(new PointLog(points, System.currentTimeMillis(), reason, type));
         });
     }

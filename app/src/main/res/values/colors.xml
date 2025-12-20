@@ -22,4 +22,6 @@
 
     <color name="plant_dead">#424242</color>
     <color name="plant_withered">#8D6E63</color>
+
+    <color name="night_primary_dark">#212121</color> <color name="night_secondary_grey">#424242</color> <color name="night_text_grey">#BDBDBD</color>
 </resources>
