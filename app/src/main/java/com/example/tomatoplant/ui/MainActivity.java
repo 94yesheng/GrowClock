@@ -13,6 +13,7 @@ import android.widget.ImageView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.widget.ViewPager2;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -35,6 +36,11 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
+        // ================== 新增：激活启动页 ==================
+        // 这一行必须写在 super.onCreate() 之前！
+        SplashScreen.installSplashScreen(this);
+        // ====================================================
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 

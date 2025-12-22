@@ -85,8 +85,8 @@
 
     <ImageView
         android:id="@+id/btn_white_noise"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="55dp"
+        android:layout_height="55dp"
         android:layout_marginTop="60dp"
         android:layout_marginEnd="24dp"
         android:padding="8dp"

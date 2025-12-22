@@ -53,4 +53,12 @@ dependencies {
     val lifecycle_version = "2.7.0"
     implementation("androidx.lifecycle:lifecycle-viewmodel:$lifecycle_version")
     implementation("androidx.lifecycle:lifecycle-livedata:$lifecycle_version")
+
+    // ================== 新增部分 ==================
+
+    // 1. 官方 SplashScreen API (实现 Android 12+ 丝滑开屏)
+    implementation("androidx.core:core-splashscreen:1.0.1")
+
+    // 2. Lottie 动画库 (如果你想在开屏或空状态页放种子发芽的动画)
+    implementation("com.airbnb.android:lottie:6.4.0")
 }

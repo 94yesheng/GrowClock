@@ -15,15 +15,17 @@ import java.util.Map;
 
 public class WhiteNoiseService extends Service {
 
-    // 1. 定义三个播放器，分别对应三种声音
-    private MediaPlayer playerRain;
-    private MediaPlayer playerWind;
-    private MediaPlayer playerBirds;
+    // 1. 定义四个播放器，分别对应四种声音
+    private MediaPlayer playerRain;      // 雨声 - rain.mp3
+    private MediaPlayer playerWave;      // 海浪 - wave.mp3
+    private MediaPlayer playerWind;      // 风声 - wind.mp3
+    private MediaPlayer playerWriting;   // 写字 - writing.mp3
 
     // 用于保存当前音量 (0.0f - 1.0f)
     private float volumeRain = 0f;
+    private float volumeWave = 0f;
     private float volumeWind = 0f;
-    private float volumeBirds = 0f;
+    private float volumeWriting = 0f;
 
     // Binder 实例，用于让 Activity 获取这个 Service
     private final IBinder binder = new LocalBinder();
@@ -46,14 +48,18 @@ public class WhiteNoiseService extends Service {
         // 2. 初始化播放器 (创建实例，但不开始播放)
         // setLooping(true) 表示循环播放
 
+        // 初始化播放器，正确匹配音轨文件
         playerRain = MediaPlayer.create(this, R.raw.rain);
         if (playerRain != null) playerRain.setLooping(true);
 
-        playerWind = MediaPlayer.create(this, R.raw.wave);
+        playerWave = MediaPlayer.create(this, R.raw.wave);
+        if (playerWave != null) playerWave.setLooping(true);
+
+        playerWind = MediaPlayer.create(this, R.raw.wind);
         if (playerWind != null) playerWind.setLooping(true);
 
-        playerBirds = MediaPlayer.create(this, R.raw.wind);
-        if (playerBirds != null) playerBirds.setLooping(true);
+        playerWriting = MediaPlayer.create(this, R.raw.writing);
+        if (playerWriting != null) playerWriting.setLooping(true);
 
         // 默认先全部静音并开始播放 (为了响应滑块，我们让它一直在后台“静音播放”)
         // 这样拖动滑块时声音会立刻出来，没有延迟
@@ -64,8 +70,9 @@ public class WhiteNoiseService extends Service {
     // 启动所有播放器
     private void startAll() {
         if (playerRain != null && !playerRain.isPlaying()) playerRain.start();
+        if (playerWave != null && !playerWave.isPlaying()) playerWave.start();
         if (playerWind != null && !playerWind.isPlaying()) playerWind.start();
-        if (playerBirds != null && !playerBirds.isPlaying()) playerBirds.start();
+        if (playerWriting != null && !playerWriting.isPlaying()) playerWriting.start();
     }
 
     // 3. 核心方法：设置音量
@@ -79,30 +86,38 @@ public class WhiteNoiseService extends Service {
                 volumeRain = volume;
                 if (playerRain != null) playerRain.setVolume(volumeRain, volumeRain);
                 break;
+            case "wave":
+                volumeWave = volume;
+                if (playerWave != null) playerWave.setVolume(volumeWave, volumeWave);
+                break;
             case "wind":
                 volumeWind = volume;
                 if (playerWind != null) playerWind.setVolume(volumeWind, volumeWind);
                 break;
-            case "birds":
-                volumeBirds = volume;
-                if (playerBirds != null) playerBirds.setVolume(volumeBirds, volumeBirds);
+            case "writing":
+                volumeWriting = volume;
+                if (playerWriting != null) playerWriting.setVolume(volumeWriting, volumeWriting);
                 break;
+            // TODO: 添加新音轨时，在此处添加对应的case分支
         }
     }
 
     // 初始化时设为静音
     private void updateVolume() {
         if (playerRain != null) playerRain.setVolume(0, 0);
+        if (playerWave != null) playerWave.setVolume(0, 0);
         if (playerWind != null) playerWind.setVolume(0, 0);
-        if (playerBirds != null) playerBirds.setVolume(0, 0);
+        if (playerWriting != null) playerWriting.setVolume(0, 0);
     }
 
     public int getVolume(String type) {
         float volume = 0f;
         switch (type) {
             case "rain": volume = volumeRain; break;
+            case "wave": volume = volumeWave; break;
             case "wind": volume = volumeWind; break;
-            case "birds": volume = volumeBirds; break;
+            case "writing": volume = volumeWriting; break;
+            // TODO: 添加新音轨时，在此处添加对应的case分支
         }
         // 把 0.5 变回 50
         return (int) (volume * 100);
@@ -113,7 +128,8 @@ public class WhiteNoiseService extends Service {
         super.onDestroy();
         // 4. 释放资源 (非常重要，否则会内存泄漏)
         if (playerRain != null) { playerRain.stop(); playerRain.release(); }
+        if (playerWave != null) { playerWave.stop(); playerWave.release(); }
         if (playerWind != null) { playerWind.stop(); playerWind.release(); }
-        if (playerBirds != null) { playerBirds.stop(); playerBirds.release(); }
+        if (playerWriting != null) { playerWriting.stop(); playerWriting.release(); }
     }
 }

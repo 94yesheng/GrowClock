@@ -29,14 +29,15 @@
                 android:textColor="#004D40"
                 android:layout_centerVertical="true"/>
 
-            <ImageView
+            <ImageButton
                 android:id="@+id/btn_monitor_settings"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:padding="8dp"
-                android:src="@android:drawable/ic_menu_manage"
-                app:tint="#000000"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/shape_circle"
+                android:src="@drawable/ic_settings_gear_24"
+                android:contentDescription="应用监控设置"
+                android:elevation="4dp"
+                android:stateListAnimator="@null"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"/>
         </RelativeLayout>
@@ -65,7 +66,7 @@
                     android:layout_height="wrap_content"
                     android:text="累计获得积分"
                     android:textColor="#80FFFFFF"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:letterSpacing="0.1"/>
 
                 <TextView
@@ -91,6 +92,7 @@
             android:textStyle="bold"/>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_points_chart"
             android:layout_width="match_parent"
             android:layout_height="250dp"
             app:cardCornerRadius="16dp"
@@ -118,6 +120,7 @@
             android:textStyle="bold"/>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_usage_chart"
             android:layout_width="match_parent"
             android:layout_height="250dp"
             android:layout_marginBottom="48dp"

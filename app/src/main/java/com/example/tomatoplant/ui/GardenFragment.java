@@ -457,26 +457,47 @@ public class GardenFragment extends Fragment {
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
 
         SeekBar sRain = view.findViewById(R.id.seek_rain);
+        SeekBar sWave = view.findViewById(R.id.seek_wave);
         SeekBar sWind = view.findViewById(R.id.seek_wind);
-        SeekBar sBirds = view.findViewById(R.id.seek_birds);
+        SeekBar sWriting = view.findViewById(R.id.seek_writing);
 
-        // 弹窗颜色适配当前主题 (夜间模式下默认用番茄色或灰色，这里做了简单处理)
+        // 弹窗颜色适配当前主题
         boolean isNight = Boolean.TRUE.equals(viewModel.getIsNightMode().getValue());
         String currentType = viewModel.getCurrentPlantTypeStr();
 
-        int colorResId;
+        int iconColorResId;
+        int seekBarColorResId;
         if (isNight) {
-            colorResId = R.color.night_text_grey;
+            iconColorResId = R.color.night_text_grey;
+            seekBarColorResId = R.color.night_text_grey;
         } else {
-            colorResId = "daisy".equals(currentType) ? R.color.theme_daisy_text : R.color.theme_tomato_secondary;
+            if ("daisy".equals(currentType)) {
+                iconColorResId = R.color.theme_daisy_text;
+                seekBarColorResId = R.color.theme_daisy_text;
+            } else {
+                iconColorResId = R.color.theme_tomato_secondary;
+                seekBarColorResId = R.color.theme_tomato_secondary;
+            }
         }
 
-        int themeColor = ContextCompat.getColor(requireContext(), colorResId);
-        ColorStateList colorStateList = ColorStateList.valueOf(themeColor);
+        int iconColor = ContextCompat.getColor(requireContext(), iconColorResId);
+        ColorStateList colorStateList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), seekBarColorResId));
+
+        // 设置图标颜色
+        android.widget.ImageView iconRain = view.findViewById(R.id.icon_rain);
+        android.widget.ImageView iconWave = view.findViewById(R.id.icon_wave);
+        android.widget.ImageView iconWind = view.findViewById(R.id.icon_wind);
+        android.widget.ImageView iconWriting = view.findViewById(R.id.icon_writing);
+        
+        if (iconRain != null) iconRain.setColorFilter(iconColor);
+        if (iconWave != null) iconWave.setColorFilter(iconColor);
+        if (iconWind != null) iconWind.setColorFilter(iconColor);
+        if (iconWriting != null) iconWriting.setColorFilter(iconColor);
 
         setupDialogSeekBar(sRain, "rain", colorStateList);
+        setupDialogSeekBar(sWave, "wave", colorStateList);
         setupDialogSeekBar(sWind, "wind", colorStateList);
-        setupDialogSeekBar(sBirds, "birds", colorStateList);
+        setupDialogSeekBar(sWriting, "writing", colorStateList);
 
         dialog.show();
     }

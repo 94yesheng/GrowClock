@@ -15,30 +15,122 @@
         android:textColor="#333"
         android:layout_marginBottom="24dp"/>
 
+    <!-- 雨声 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:layout_marginBottom="24dp">
-        <TextView android:layout_width="60dp" android:layout_height="wrap_content" android:text="🌧️ 雨声" android:textColor="#333" android:textSize="16sp"/>
-        <SeekBar android:id="@+id/seek_rain" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100"/>
+        <ImageView
+            android:id="@+id/icon_rain"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_rain_24"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="雨声"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="雨声"
+            android:textColor="#333"
+            android:textSize="16sp"
+            android:layout_marginEnd="12dp"/>
+        <SeekBar
+            android:id="@+id/seek_rain"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100"/>
     </LinearLayout>
 
+    <!-- 海浪 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:layout_marginBottom="24dp">
-        <TextView android:layout_width="60dp" android:layout_height="wrap_content" android:text="🌬️ 风声" android:textColor="#333" android:textSize="16sp"/>
-        <SeekBar android:id="@+id/seek_wind" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100"/>
+        <ImageView
+            android:id="@+id/icon_wave"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_wave_24"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="海浪"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="海浪"
+            android:textColor="#333"
+            android:textSize="16sp"
+            android:layout_marginEnd="12dp"/>
+        <SeekBar
+            android:id="@+id/seek_wave"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100"/>
     </LinearLayout>
 
+    <!-- 风声 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="24dp">
+        <ImageView
+            android:id="@+id/icon_wind"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_wind_24"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="风声"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="风声"
+            android:textColor="#333"
+            android:textSize="16sp"
+            android:layout_marginEnd="12dp"/>
+        <SeekBar
+            android:id="@+id/seek_wind"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100"/>
+    </LinearLayout>
+
+    <!-- 写字声 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:layout_marginBottom="12dp">
-        <TextView android:layout_width="60dp" android:layout_height="wrap_content" android:text="🐦 鸟叫" android:textColor="#333" android:textSize="16sp"/>
-        <SeekBar android:id="@+id/seek_birds" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100"/>
+        <ImageView
+            android:id="@+id/icon_writing"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@drawable/ic_writing_24"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="写字声"/>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="写字"
+            android:textColor="#333"
+            android:textSize="16sp"
+            android:layout_marginEnd="12dp"/>
+        <SeekBar
+            android:id="@+id/seek_writing"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100"/>
     </LinearLayout>
+
+    <!-- TODO: 如需添加更多音轨，请在此处添加类似的LinearLayout，并确保：
+         1. 在WhiteNoiseService中添加对应的MediaPlayer和音量变量
+         2. 在WhiteNoiseService的onCreate中初始化播放器
+         3. 在WhiteNoiseService的setVolume和getVolume方法中添加对应的case
+         4. 在GardenFragment的showWhiteNoiseDialog方法中设置对应的SeekBar
+         5. 在raw资源文件夹中添加对应的音频文件 -->
 </LinearLayout>
