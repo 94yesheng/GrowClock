@@ -105,7 +105,7 @@ public class TaskFragment extends Fragment {
 
             contextColorText = ContextCompat.getColor(requireContext(), headerTextRes);
             fabBgColor = ContextCompat.getColor(requireContext(), primaryRes);
-            fabTextColor = isDaisy ? ContextCompat.getColor(requireContext(), commonTextRes) : Color.WHITE;
+            fabTextColor = isDaisy ? ContextCompat.getColor(requireContext(), commonTextRes) : Color.parseColor("#FAFAFA");
 
             adapterThemeColor = fabBgColor;
             adapterTextColor = fabTextColor;
@@ -121,6 +121,7 @@ public class TaskFragment extends Fragment {
 
         if (adapter != null) {
             adapter.setThemeColor(adapterThemeColor, adapterTextColor);
+            adapter.setNightMode(isNightMode);
         }
     }
 
@@ -148,11 +149,15 @@ public class TaskFragment extends Fragment {
         int bgColor;
         int textColor;
         int borderColor;
+        int dialogBgColor;
+        int titleTextColor;
 
         if (isNightMode) {
             bgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey);
             textColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
             borderColor = Color.parseColor("#616161");
+            dialogBgColor = ContextCompat.getColor(requireContext(), R.color.night_primary_dark);
+            titleTextColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
             // 输入框文字颜色修正
             input.setTextColor(textColor);
             input.setHintTextColor(Color.GRAY);
@@ -164,6 +169,48 @@ public class TaskFragment extends Fragment {
             bgColor = ContextCompat.getColor(requireContext(), bgRes);
             textColor = ContextCompat.getColor(requireContext(), textRes);
             borderColor = ContextCompat.getColor(requireContext(), borderRes);
+            dialogBgColor = Color.parseColor("#FAFAFA");
+            titleTextColor = Color.parseColor("#333333");
+        }
+
+        // 设置对话框背景色和圆角
+        android.graphics.drawable.GradientDrawable dayBg = new android.graphics.drawable.GradientDrawable();
+        dayBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        dayBg.setColor(dialogBgColor);
+        dayBg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        
+        if (isNightMode) {
+            // 夜间模式：使用深灰色背景
+            android.graphics.drawable.GradientDrawable nightBg = new android.graphics.drawable.GradientDrawable();
+            nightBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            nightBg.setColor(dialogBgColor);
+            nightBg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+            view.setBackground(nightBg);
+        } else {
+            // 日间模式：使用圆角背景
+            view.setBackground(dayBg);
+        }
+        
+        // 设置标题文字颜色
+        TextView tvTitle = view.findViewById(R.id.tv_title);
+        if (tvTitle != null) {
+            tvTitle.setTextColor(isNightMode ? Color.WHITE : titleTextColor);
+        }
+        
+        // 设置"重复频率"标签颜色为灰白色（遍历查找）
+        TextView tvFrequencyLabel = null;
+        for (int i = 0; i < ((android.view.ViewGroup) view).getChildCount(); i++) {
+            android.view.View child = ((android.view.ViewGroup) view).getChildAt(i);
+            if (child instanceof TextView) {
+                String text = ((TextView) child).getText().toString();
+                if ("重复频率".equals(text)) {
+                    tvFrequencyLabel = (TextView) child;
+                    break;
+                }
+            }
+        }
+        if (tvFrequencyLabel != null) {
+            tvFrequencyLabel.setTextColor(isNightMode ? Color.parseColor("#BDBDBD") : Color.parseColor("#666666"));
         }
 
         btnConfirm.setBackgroundTintList(ColorStateList.valueOf(bgColor));

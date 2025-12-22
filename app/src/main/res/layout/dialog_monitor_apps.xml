@@ -8,6 +8,7 @@
     android:padding="24dp">
 
     <TextView
+        android:id="@+id/tv_monitor_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="设置自律目标"
@@ -55,7 +56,7 @@
         android:layout_height="56dp"
         android:text="保存设置"
         android:textSize="16sp"
-        android:textColor="@android:color/white"
+        android:textColor="@color/white"
         android:backgroundTint="#00796B"
         app:cornerRadius="28dp"/>
 

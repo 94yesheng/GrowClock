@@ -117,13 +117,13 @@ public class StatsFragment extends Fragment {
             currentChartLabelColor = Color.parseColor("#BDBDBD"); // 浅灰文字
 
             tvHeader.setTextColor(currentChartLabelColor);
-            // 夜间模式：累计获得积分标签改为灰色
+            // 夜间模式：累计获得积分标签改为白色
             if (tvCumulativePointsLabel != null) {
-                tvCumulativePointsLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.night_text_grey));
+                tvCumulativePointsLabel.setTextColor(Color.WHITE);
             }
-            // 夜间模式：总积分数字改为灰色
+            // 夜间模式：总积分数字改为白色
             if (tvTotalPoints != null) {
-                tvTotalPoints.setTextColor(ContextCompat.getColor(requireContext(), R.color.night_text_grey));
+                tvTotalPoints.setTextColor(Color.WHITE);
             }
             // 夜间模式：圆形按钮灰色，齿轮浅灰色
             buttonBgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey); // #424242
@@ -134,11 +134,11 @@ public class StatsFragment extends Fragment {
             
             // 夜间模式下图表卡片背景改为暗色
             if (cardPointsChart != null) {
-                cardPointsChart.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.night_secondary_grey));
+                cardPointsChart.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.night_primary_dark));
                 cardPointsChart.setStrokeWidth(0);
             }
             if (cardUsageChart != null) {
-                cardUsageChart.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.night_secondary_grey));
+                cardUsageChart.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.night_primary_dark));
                 cardUsageChart.setStrokeWidth(0);
             }
 
@@ -170,27 +170,27 @@ public class StatsFragment extends Fragment {
                 tvHeader.setTextColor(ContextCompat.getColor(requireContext(), R.color.theme_tomato_primary));
                 // 番茄主题：总积分和标签使用白色
                 if (tvTotalPoints != null) {
-                    tvTotalPoints.setTextColor(Color.WHITE);
+                    tvTotalPoints.setTextColor(Color.parseColor("#FAFAFA"));
                 }
                 if (tvCumulativePointsLabel != null) {
-                    tvCumulativePointsLabel.setTextColor(Color.WHITE);
+                    tvCumulativePointsLabel.setTextColor(Color.parseColor("#FAFAFA"));
                 }
-                // 番茄主题：圆形粉色，齿轮白色
+                // 番茄主题：圆形粉色，齿轮米白色
                 buttonBgColor = ContextCompat.getColor(requireContext(), R.color.theme_tomato_primary); // 粉色
-                gearIconColor = Color.WHITE; // 白色
+                gearIconColor = Color.parseColor("#FAFAFA"); // 米白色
             }
             currentThemePrimaryColor = ContextCompat.getColor(requireContext(), colorResId);
             secondaryColor = ContextCompat.getColor(requireContext(), secondaryColorResId);
 
             cardTotalPoints.setCardBackgroundColor(currentThemePrimaryColor);
             
-            // 日间模式下图表卡片使用白色背景
+            // 日间模式下图表卡片使用米白色背景
             if (cardPointsChart != null) {
-                cardPointsChart.setCardBackgroundColor(Color.WHITE);
+                cardPointsChart.setCardBackgroundColor(Color.parseColor("#FAFAFA"));
                 cardPointsChart.setStrokeWidth(1);
             }
             if (cardUsageChart != null) {
-                cardUsageChart.setCardBackgroundColor(Color.WHITE);
+                cardUsageChart.setCardBackgroundColor(Color.parseColor("#FAFAFA"));
                 cardUsageChart.setStrokeWidth(1);
             }
         }
@@ -284,13 +284,18 @@ public class StatsFragment extends Fragment {
         calendar.add(Calendar.DAY_OF_YEAR, -6);
         SimpleDateFormat sdf = new SimpleDateFormat("MM-dd", Locale.getDefault());
 
+        // 获取当前夜间模式状态来设置柱状图颜色
+        Boolean isNightObj = gardenViewModel.getIsNightMode().getValue();
+        boolean isNightMode = isNightObj != null && isNightObj;
+        int normalColor = isNightMode ? Color.parseColor("#BDBDBD") : Color.LTGRAY; // 夜间用灰白色，日间用浅灰
+
         for (int i = 0; i < durations.size(); i++) {
             int minutes = durations.get(i);
             entries.add(new BarEntry(i, minutes));
             labels.add(sdf.format(calendar.getTime()));
             calendar.add(Calendar.DAY_OF_YEAR, 1);
             if (minutes > limit) colors.add(Color.parseColor("#E53935"));
-            else colors.add(Color.LTGRAY);
+            else colors.add(normalColor);
         }
 
         BarDataSet dataSet = new BarDataSet(entries, "使用时长");

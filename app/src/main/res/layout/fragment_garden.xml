@@ -25,7 +25,7 @@
             android:layout_height="48dp"
             android:background="@drawable/shape_circle"
             android:src="@drawable/ic_baseline_swap_vert_24"
-            app:tint="@android:color/white"
+            app:tint="@color/white"
             android:rotation="90"
             android:contentDescription="切换主题菜单"
             android:elevation="4dp"
@@ -53,7 +53,7 @@
                 android:background="@drawable/shape_circle"
                 android:backgroundTint="@color/theme_tomato_primary"
                 android:src="@android:drawable/star_on"
-                app:tint="@android:color/white"
+                app:tint="@color/white"
                 android:elevation="4dp"
                 android:contentDescription="番茄主题"/>
 

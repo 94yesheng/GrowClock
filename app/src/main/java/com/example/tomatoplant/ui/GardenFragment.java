@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.view.LayoutInflater;
@@ -15,7 +16,7 @@ import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
-import android.widget.FrameLayout; // 新增
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -27,7 +28,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.appcompat.app.AlertDialog;
-import androidx.constraintlayout.widget.ConstraintLayout; // 新增
+import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -51,18 +52,18 @@ public class GardenFragment extends Fragment {
     private GardenViewModel viewModel;
 
     // --- 视图控件变量 ---
-    private ConstraintLayout rootLayout;    // 根布局 (用于切换背景)
-    private FrameLayout videoContainer;     // 视频容器 (夜间隐藏)
+    private ConstraintLayout rootLayout;
+    private FrameLayout videoContainer;
 
     // 菜单相关
-    private ImageButton btnMenuTrigger;     // 主菜单按钮
-    private View menuConnectorLine;         // 连接线
-    private LinearLayout llThemeOptions;    // 选项容器
-    private ImageButton btnOptionTomato;    // 番茄选项
-    private ImageButton btnOptionDaisy;     // 雏菊选项
-    private ImageButton btnOptionNight;     // 夜间模式选项 (新增)
+    private ImageButton btnMenuTrigger;
+    private View menuConnectorLine;
+    private LinearLayout llThemeOptions;
+    private ImageButton btnOptionTomato;
+    private ImageButton btnOptionDaisy;
+    private ImageButton btnOptionNight;
 
-    private boolean isMenuExpanded = false; // 菜单状态
+    private boolean isMenuExpanded = false;
 
     // 其他原有控件
     private ImageView btnWhiteNoise;
@@ -105,7 +106,6 @@ public class GardenFragment extends Fragment {
     }
 
     private void initViews(View view) {
-        // --- 1. 初始化新视图 ---
         rootLayout = view.findViewById(R.id.root_layout);
         videoContainer = view.findViewById(R.id.video_container);
 
@@ -115,8 +115,7 @@ public class GardenFragment extends Fragment {
 
         btnOptionTomato = view.findViewById(R.id.btn_option_tomato);
         btnOptionDaisy = view.findViewById(R.id.btn_option_daisy);
-        btnOptionNight = view.findViewById(R.id.btn_option_night); // 新增
-        // --------------------
+        btnOptionNight = view.findViewById(R.id.btn_option_night);
 
         btnWhiteNoise = view.findViewById(R.id.btn_white_noise);
         playerView = view.findViewById(R.id.player_view);
@@ -127,7 +126,6 @@ public class GardenFragment extends Fragment {
         tvFocusTimer = view.findViewById(R.id.tv_timer);
         cardFocusCapsule = view.findViewById(R.id.card_focus_capsule);
 
-        // 绑定点击动效
         com.example.tomatoplant.utils.AnimUtils.addBounceEffect(btnWhiteNoise, cardFocusCapsule);
     }
 
@@ -188,49 +186,34 @@ public class GardenFragment extends Fragment {
             if (tvFocusTimer != null) tvFocusTimer.setText(text);
         });
 
-        // --- 核心修改：同时观察植物类型和夜间模式 ---
         viewModel.getCurrentPlantType().observe(getViewLifecycleOwner(), type -> updateUITheme());
         viewModel.getIsNightMode().observe(getViewLifecycleOwner(), isNight -> updateUITheme());
     }
 
-    /**
-     * 统一刷新 UI 主题
-     */
     private void updateUITheme() {
         String plantType = viewModel.getCurrentPlantTypeStr();
         Boolean isNight = viewModel.getIsNightMode().getValue();
         applyTheme(plantType, isNight != null && isNight);
     }
 
-    /**
-     * 应用主题与模式
-     */
     private void applyTheme(String plantType, boolean isNightMode) {
         Context context = requireContext();
         int primaryColor, secondaryColor, textColor;
 
         if (isNightMode) {
-            // ============ 夜间模式 ============
-
-            // 2. 隐藏植物和状态
             if (videoContainer != null) videoContainer.setVisibility(View.GONE);
             if (tvPlantStatus != null) tvPlantStatus.setVisibility(View.GONE);
 
-            // 3. 颜色定义 (需确保 colors.xml 中有这些定义，否则替换为具体 hex 值)
             primaryColor = ContextCompat.getColor(context, R.color.night_primary_dark);
             secondaryColor = ContextCompat.getColor(context, R.color.night_secondary_grey);
             textColor = ContextCompat.getColor(context, R.color.night_text_grey);
-
         } else {
-            // ============ 日间模式 ============
-            // 2. 显示植物和状态
             if (videoContainer != null) videoContainer.setVisibility(View.VISIBLE);
             if (tvPlantStatus != null) tvPlantStatus.setVisibility(View.VISIBLE);
 
-            // 3. 颜色定义
             boolean isDaisy = "daisy".equals(plantType);
             int primaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
-            int secondaryRes = isDaisy ? R.color.theme_daisy_secondary : R.color.theme_tomato_secondary;
+            int secondaryRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
             int textColorRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
 
             primaryColor = ContextCompat.getColor(context, primaryRes);
@@ -238,34 +221,40 @@ public class GardenFragment extends Fragment {
             textColor = ContextCompat.getColor(context, textColorRes);
         }
 
-        // ============ 应用颜色到控件 ============
-
-        // 菜单主按钮
         if (btnMenuTrigger != null) {
             btnMenuTrigger.setBackgroundTintList(ColorStateList.valueOf(secondaryColor));
-            // 夜间图标变灰，日间变白
-            int iconColor = isNightMode ? textColor : ContextCompat.getColor(context, android.R.color.white);
+            int iconColor = isNightMode ? textColor : ContextCompat.getColor(context, R.color.white);
             btnMenuTrigger.setImageTintList(ColorStateList.valueOf(iconColor));
         }
 
-        // 专注胶囊
+        if (!isNightMode) {
+            boolean isDaisy = "daisy".equals(plantType);
+            if (btnOptionTomato != null) {
+                int tomatoColor = isDaisy ?
+                        ContextCompat.getColor(context, R.color.theme_tomato_primary) :
+                        ContextCompat.getColor(context, R.color.theme_tomato_primary);
+                btnOptionTomato.setBackgroundTintList(ColorStateList.valueOf(tomatoColor));
+            }
+            if (btnOptionDaisy != null) {
+                int daisyColor = isDaisy ?
+                        ContextCompat.getColor(context, R.color.theme_daisy_primary) :
+                        ContextCompat.getColor(context, R.color.theme_daisy_primary);
+                btnOptionDaisy.setBackgroundTintList(ColorStateList.valueOf(daisyColor));
+            }
+        }
+
         if (cardFocusCapsule instanceof MaterialCardView) {
             MaterialCardView card = (MaterialCardView) cardFocusCapsule;
-            // 夜间用灰色背景，日间用主色
             card.setCardBackgroundColor(isNightMode ? secondaryColor : primaryColor);
         }
 
-        // 计时器文字
         if (tvFocusTimer != null) tvFocusTimer.setTextColor(textColor);
 
-        // 胶囊内部小图标
         if (cardFocusCapsule instanceof ViewGroup) {
             updateChildIconColors((ViewGroup) cardFocusCapsule, textColor);
         }
-
     }
 
-    // 递归辅助方法：更新胶囊内部图标颜色
     private void updateChildIconColors(ViewGroup group, int color) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
@@ -278,16 +267,13 @@ public class GardenFragment extends Fragment {
     }
 
     private void setupClickListeners() {
-        // 1. 主按钮：展开/折叠
         if (btnMenuTrigger != null) {
             btnMenuTrigger.setOnClickListener(v -> toggleThemeMenu());
         }
 
-        // 2. 选项：红番茄
         if (btnOptionTomato != null) {
             btnOptionTomato.setOnClickListener(v -> {
                 viewModel.setPlantType("tomato");
-                // 如果在夜间模式切换了植物，自动切回日间模式展示植物
                 if (Boolean.TRUE.equals(viewModel.getIsNightMode().getValue())) {
                     viewModel.toggleNightMode();
                 }
@@ -295,7 +281,6 @@ public class GardenFragment extends Fragment {
             });
         }
 
-        // 3. 选项：小雏菊
         if (btnOptionDaisy != null) {
             btnOptionDaisy.setOnClickListener(v -> {
                 viewModel.setPlantType("daisy");
@@ -306,18 +291,15 @@ public class GardenFragment extends Fragment {
             });
         }
 
-        // 4. 选项：夜间模式 (新增)
         if (btnOptionNight != null) {
             btnOptionNight.setOnClickListener(v -> {
                 viewModel.toggleNightMode();
                 toggleThemeMenu();
-                // 简单的 Toast 提示
                 boolean isNight = Boolean.TRUE.equals(viewModel.getIsNightMode().getValue());
                 Toast.makeText(getContext(), isNight ? "已进入夜间模式" : "回到日间模式", Toast.LENGTH_SHORT).show();
             });
         }
 
-        // 其他原有监听
         if (btnWhiteNoise != null) btnWhiteNoise.setOnClickListener(v -> showWhiteNoiseDialog());
         if (cardFocusCapsule != null) {
             cardFocusCapsule.setOnClickListener(v -> {
@@ -336,15 +318,10 @@ public class GardenFragment extends Fragment {
         }
     }
 
-    /**
-     * 菜单动画：适配初始 90 度旋转
-     */
     private void toggleThemeMenu() {
         isMenuExpanded = !isMenuExpanded;
 
         if (isMenuExpanded) {
-            // --- 展开 ---
-            // 初始是 90度 (横向)。旋转 180度 到 270度 (竖向向下)
             if (btnMenuTrigger != null) {
                 btnMenuTrigger.animate().rotation(270f).setDuration(300).start();
             }
@@ -364,8 +341,6 @@ public class GardenFragment extends Fragment {
             }
 
         } else {
-            // --- 折叠 ---
-            // 恢复到 90度
             if (btnMenuTrigger != null) {
                 btnMenuTrigger.animate().rotation(90f).setDuration(300).start();
             }
@@ -388,7 +363,6 @@ public class GardenFragment extends Fragment {
         }
     }
 
-    // --- 生命周期 (保持不变) ---
     @Override
     public void onStart() {
         super.onStart();
@@ -448,7 +422,7 @@ public class GardenFragment extends Fragment {
         }
     }
 
-    // --- 弹窗逻辑 (白噪音 + 专注时长) ---
+    // --- 核心修改：修复了白噪音弹窗的夜间模式文字颜色 ---
     private void showWhiteNoiseDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
         View view = getLayoutInflater().inflate(R.layout.dialog_white_noise, null);
@@ -456,44 +430,80 @@ public class GardenFragment extends Fragment {
         AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
 
+        // 获取控件引用
         SeekBar sRain = view.findViewById(R.id.seek_rain);
         SeekBar sWave = view.findViewById(R.id.seek_wave);
         SeekBar sWind = view.findViewById(R.id.seek_wind);
         SeekBar sWriting = view.findViewById(R.id.seek_writing);
 
-        // 弹窗颜色适配当前主题
+        // 获取 TextView 引用 (使用我们在 XML 中新增的 ID)
+        TextView tvTitle = view.findViewById(R.id.tv_noise_title);
+        TextView tvLabelRain = view.findViewById(R.id.tv_label_rain);
+        TextView tvLabelWave = view.findViewById(R.id.tv_label_wave);
+        TextView tvLabelWind = view.findViewById(R.id.tv_label_wind);
+        TextView tvLabelWriting = view.findViewById(R.id.tv_label_writing);
+
+        // 图标引用
+        ImageView iconRain = view.findViewById(R.id.icon_rain);
+        ImageView iconWave = view.findViewById(R.id.icon_wave);
+        ImageView iconWind = view.findViewById(R.id.icon_wind);
+        ImageView iconWriting = view.findViewById(R.id.icon_writing);
+
+        // 确定主题颜色
         boolean isNight = Boolean.TRUE.equals(viewModel.getIsNightMode().getValue());
         String currentType = viewModel.getCurrentPlantTypeStr();
 
         int iconColorResId;
         int seekBarColorResId;
+        int dialogBgColor;
+
+        // 关键修复：确定文字颜色
+        int textColor;
+
         if (isNight) {
+            // 夜间模式
             iconColorResId = R.color.night_text_grey;
             seekBarColorResId = R.color.night_text_grey;
+            dialogBgColor = ContextCompat.getColor(requireContext(), R.color.night_primary_dark);
+            textColor = Color.WHITE; // 强制白色
         } else {
+            // 日间模式
             if ("daisy".equals(currentType)) {
                 iconColorResId = R.color.theme_daisy_text;
                 seekBarColorResId = R.color.theme_daisy_text;
+                dialogBgColor = Color.parseColor("#FAFAFA");
+                textColor = Color.parseColor("#333333"); // 深灰
             } else {
                 iconColorResId = R.color.theme_tomato_secondary;
                 seekBarColorResId = R.color.theme_tomato_secondary;
+                dialogBgColor = Color.parseColor("#FAFAFA");
+                textColor = Color.parseColor("#333333"); // 深灰
             }
         }
 
-        int iconColor = ContextCompat.getColor(requireContext(), iconColorResId);
-        ColorStateList colorStateList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), seekBarColorResId));
+        // 应用背景
+        android.graphics.drawable.GradientDrawable bgDrawable = new android.graphics.drawable.GradientDrawable();
+        bgDrawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bgDrawable.setColor(dialogBgColor);
+        bgDrawable.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        view.setBackground(bgDrawable);
 
-        // 设置图标颜色
-        android.widget.ImageView iconRain = view.findViewById(R.id.icon_rain);
-        android.widget.ImageView iconWave = view.findViewById(R.id.icon_wave);
-        android.widget.ImageView iconWind = view.findViewById(R.id.icon_wind);
-        android.widget.ImageView iconWriting = view.findViewById(R.id.icon_writing);
-        
+        // 应用文字颜色 (修复点)
+        if (tvTitle != null) tvTitle.setTextColor(textColor);
+        if (tvLabelRain != null) tvLabelRain.setTextColor(textColor);
+        if (tvLabelWave != null) tvLabelWave.setTextColor(textColor);
+        if (tvLabelWind != null) tvLabelWind.setTextColor(textColor);
+        if (tvLabelWriting != null) tvLabelWriting.setTextColor(textColor);
+
+        // 应用图标颜色
+        int iconColor = ContextCompat.getColor(requireContext(), iconColorResId);
         if (iconRain != null) iconRain.setColorFilter(iconColor);
         if (iconWave != null) iconWave.setColorFilter(iconColor);
         if (iconWind != null) iconWind.setColorFilter(iconColor);
         if (iconWriting != null) iconWriting.setColorFilter(iconColor);
 
+        // 应用 SeekBar 颜色
+        ColorStateList colorStateList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), seekBarColorResId));
         setupDialogSeekBar(sRain, "rain", colorStateList);
         setupDialogSeekBar(sWave, "wave", colorStateList);
         setupDialogSeekBar(sWind, "wind", colorStateList);
@@ -536,17 +546,36 @@ public class GardenFragment extends Fragment {
         boolean isDaisy = "daisy".equals(currentType);
 
         int bgRes, textRes;
+        int dialogBgColor;
         if (isNight) {
             bgRes = R.color.night_secondary_grey;
             textRes = R.color.night_text_grey;
+            dialogBgColor = ContextCompat.getColor(requireContext(), R.color.night_primary_dark);
         } else {
             bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
             textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
+            dialogBgColor = Color.parseColor("#FAFAFA");
         }
+
+        android.graphics.drawable.GradientDrawable bgDrawable = new android.graphics.drawable.GradientDrawable();
+        bgDrawable.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bgDrawable.setColor(dialogBgColor);
+        bgDrawable.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        view.setBackground(bgDrawable);
 
         int bgColor = ContextCompat.getColor(requireContext(), bgRes);
         int textColor = ContextCompat.getColor(requireContext(), textRes);
         ColorStateList bgState = ColorStateList.valueOf(bgColor);
+
+        TextView tvFocusTitle = view.findViewById(R.id.tv_focus_title);
+        if (tvFocusTitle != null) {
+            tvFocusTitle.setTextColor(isNight ? Color.WHITE : Color.parseColor("#333333"));
+        }
+
+        int cancelTextColor = isNight ? Color.WHITE : Color.parseColor("#999999");
+        if (tvCancel != null) {
+            tvCancel.setTextColor(cancelTextColor);
+        }
 
         View.OnClickListener listener = v -> {
             int mins = 25;

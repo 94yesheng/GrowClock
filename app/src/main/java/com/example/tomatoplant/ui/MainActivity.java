@@ -64,6 +64,34 @@ public class MainActivity extends AppCompatActivity {
 
         scheduleDailyReminder();
         scheduleDailySettlement();
+
+        // ================== 全屏沉浸式模式 ==================
+        setImmersiveMode();
+        // ====================================================
+    }
+
+    /**
+     * 设置全屏沉浸式模式
+     */
+    private void setImmersiveMode() {
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        );
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            // 当窗口获得焦点时重新应用沉浸式模式
+            setImmersiveMode();
+        }
     }
 
     /**

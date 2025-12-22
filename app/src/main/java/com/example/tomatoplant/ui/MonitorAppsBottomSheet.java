@@ -2,6 +2,7 @@ package com.example.tomatoplant.ui;
 
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -19,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.tomatoplant.R;
 import com.example.tomatoplant.data.entity.AppInfo; // 引入我们的实体类
+import com.example.tomatoplant.viewmodel.GardenViewModel;
 import com.example.tomatoplant.viewmodel.StatsViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
@@ -39,6 +41,53 @@ public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
         View view = inflater.inflate(R.layout.dialog_monitor_apps, container, false);
 
         viewModel = new ViewModelProvider(requireActivity()).get(StatsViewModel.class);
+        GardenViewModel gardenViewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
+        
+        // 获取夜间模式状态
+        Boolean isNightObj = gardenViewModel.getIsNightMode().getValue();
+        boolean isNightMode = isNightObj != null && isNightObj;
+        
+        // 设置对话框背景和文字颜色
+        int dialogBgColor = isNightMode ? 
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.night_primary_dark) :
+            android.graphics.Color.parseColor("#FAFAFA");
+        int textColor = isNightMode ?
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.night_text_grey) :
+            android.graphics.Color.parseColor("#333333");
+        
+        android.graphics.drawable.GradientDrawable dayBg = new android.graphics.drawable.GradientDrawable();
+        dayBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        dayBg.setColor(dialogBgColor);
+        dayBg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+        
+        if (isNightMode) {
+            // 夜间模式：使用深灰色背景
+            android.graphics.drawable.GradientDrawable nightBg = new android.graphics.drawable.GradientDrawable();
+            nightBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            nightBg.setColor(dialogBgColor);
+            nightBg.setCornerRadius(24 * getResources().getDisplayMetrics().density);
+            view.setBackground(nightBg);
+        } else {
+            view.setBackground(dayBg);
+        }
+
+        // 设置标题文字颜色
+        android.widget.TextView tvTitle = view.findViewById(R.id.tv_monitor_title);
+        if (tvTitle != null) {
+            tvTitle.setTextColor(textColor);
+        }
+        
+        // 查找并设置说明文字颜色（设置每日允许使用的总时长和选择要加入限制名单）
+        for (int i = 0; i < ((android.view.ViewGroup) view).getChildCount(); i++) {
+            android.view.View child = ((android.view.ViewGroup) view).getChildAt(i);
+            if (child instanceof android.widget.TextView && !child.equals(tvTitle)) {
+                android.widget.TextView tv = (android.widget.TextView) child;
+                String text = tv.getText().toString();
+                if (text.contains("设置每日") || text.contains("选择要加入")) {
+                    tv.setTextColor(isNightMode ? Color.parseColor("#BDBDBD") : Color.parseColor("#666666"));
+                }
+            }
+        }
 
         // 1. 初始化 TimePicker
         timePicker = view.findViewById(R.id.tp_limit_time);
