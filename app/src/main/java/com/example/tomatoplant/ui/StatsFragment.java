@@ -47,6 +47,7 @@ public class StatsFragment extends Fragment {
     private BarChart barChartUsage;
     private TextView tvTotalPoints;
     private TextView tvHeader;
+    private TextView tvCumulativePointsLabel;
     private ImageButton btnMonitorSettings;
     private MaterialCardView cardTotalPoints;
     private MaterialCardView cardPointsChart;
@@ -89,6 +90,7 @@ public class StatsFragment extends Fragment {
         barChartUsage = view.findViewById(R.id.barChartUsage);
         tvTotalPoints = view.findViewById(R.id.tv_total_points);
         tvHeader = view.findViewById(R.id.tv_stats_header);
+        tvCumulativePointsLabel = view.findViewById(R.id.tv_cumulative_points_label);
         btnMonitorSettings = view.findViewById(R.id.btn_monitor_settings);
         cardTotalPoints = view.findViewById(R.id.card_total_points);
         cardPointsChart = view.findViewById(R.id.card_points_chart);
@@ -115,6 +117,14 @@ public class StatsFragment extends Fragment {
             currentChartLabelColor = Color.parseColor("#BDBDBD"); // 浅灰文字
 
             tvHeader.setTextColor(currentChartLabelColor);
+            // 夜间模式：累计获得积分标签改为灰色
+            if (tvCumulativePointsLabel != null) {
+                tvCumulativePointsLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.night_text_grey));
+            }
+            // 夜间模式：总积分数字改为灰色
+            if (tvTotalPoints != null) {
+                tvTotalPoints.setTextColor(ContextCompat.getColor(requireContext(), R.color.night_text_grey));
+            }
             // 夜间模式：圆形按钮灰色，齿轮浅灰色
             buttonBgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey); // #424242
             gearIconColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey); // #BDBDBD
@@ -147,6 +157,10 @@ public class StatsFragment extends Fragment {
                 if (tvTotalPoints != null) {
                     tvTotalPoints.setTextColor(daisyTextColor);
                 }
+                // 雏菊主题：累计获得积分标签也用深绿色
+                if (tvCumulativePointsLabel != null) {
+                    tvCumulativePointsLabel.setTextColor(daisyTextColor);
+                }
                 // 雏菊主题：圆形黄色，齿轮深绿色
                 buttonBgColor = ContextCompat.getColor(requireContext(), R.color.theme_daisy_primary); // 黄色
                 gearIconColor = ContextCompat.getColor(requireContext(), R.color.theme_daisy_text); // 深绿色
@@ -154,9 +168,12 @@ public class StatsFragment extends Fragment {
                 colorResId = R.color.theme_tomato_primary;
                 secondaryColorResId = R.color.theme_tomato_secondary;
                 tvHeader.setTextColor(ContextCompat.getColor(requireContext(), R.color.theme_tomato_primary));
-                // 番茄主题：总积分使用白色
+                // 番茄主题：总积分和标签使用白色
                 if (tvTotalPoints != null) {
                     tvTotalPoints.setTextColor(Color.WHITE);
+                }
+                if (tvCumulativePointsLabel != null) {
+                    tvCumulativePointsLabel.setTextColor(Color.WHITE);
                 }
                 // 番茄主题：圆形粉色，齿轮白色
                 buttonBgColor = ContextCompat.getColor(requireContext(), R.color.theme_tomato_primary); // 粉色
