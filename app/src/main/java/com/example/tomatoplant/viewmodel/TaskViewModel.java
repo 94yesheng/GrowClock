@@ -19,6 +19,7 @@ public class TaskViewModel extends AndroidViewModel {
     private final TaskDao taskDao;
     private final PointLogDao pointLogDao; // 新增
     private final LiveData<List<Task>> allTasks;
+    private GardenViewModel gardenViewModel; // 新增：引用GardenViewModel
 
     public TaskViewModel(@NonNull Application application) {
         super(application);
@@ -27,6 +28,11 @@ public class TaskViewModel extends AndroidViewModel {
         taskDao = db.taskDao();
         pointLogDao = db.pointLogDao(); // 获取 Dao
         allTasks = taskDao.getAllTasks();
+    }
+
+    // 新增：设置GardenViewModel引用
+    public void setGardenViewModel(GardenViewModel gardenViewModel) {
+        this.gardenViewModel = gardenViewModel;
     }
 
     // 1. 获取所有任务 (给 UI 观察用)
@@ -63,11 +69,17 @@ public class TaskViewModel extends AndroidViewModel {
 
             // 2. 如果是“完成”操作，则加分
             if (isChecked) {
-                // 这里的 getRewardPoints() 是你在 Task 类里定义的属性
-                pointLogDao.insert(new PointLog(task.getRewardPoints(), System.currentTimeMillis(), "完成任务: " + task.getTitle()));
+                // 获取当前植物类型，如果为null则默认为 "tomato"
+                String currentType = (gardenViewModel != null && gardenViewModel.getCurrentPlantTypeStr() != null) 
+                        ? gardenViewModel.getCurrentPlantTypeStr() 
+                        : "tomato";
+                pointLogDao.insert(new PointLog(200, System.currentTimeMillis(), "完成任务: " + task.getTitle(), currentType));
             } else {
                 // 如果取消勾选，要不要扣分？简单起见，暂时不扣，或者你可以 insert 一个负分
-                pointLogDao.insert(new PointLog(-task.getRewardPoints(), System.currentTimeMillis(), "取消任务: " + task.getTitle()));
+                String currentType = (gardenViewModel != null && gardenViewModel.getCurrentPlantTypeStr() != null) 
+                        ? gardenViewModel.getCurrentPlantTypeStr() 
+                        : "tomato";
+                pointLogDao.insert(new PointLog(-200, System.currentTimeMillis(), "取消任务: " + task.getTitle(), currentType));
             }
         });
     }

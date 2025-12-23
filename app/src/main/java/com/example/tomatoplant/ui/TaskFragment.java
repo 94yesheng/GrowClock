@@ -55,6 +55,9 @@ public class TaskFragment extends Fragment {
 
         taskViewModel = new ViewModelProvider(this).get(TaskViewModel.class);
         gardenViewModel = new ViewModelProvider(requireActivity()).get(GardenViewModel.class);
+        
+        // 新增：设置GardenViewModel引用，以便TaskViewModel获取当前植物类型
+        taskViewModel.setGardenViewModel(gardenViewModel);
 
         taskViewModel.getAllTasks().observe(getViewLifecycleOwner(), tasks -> adapter.setTasks(tasks));
 
