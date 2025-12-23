@@ -54,6 +54,9 @@ public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
         int textColor = isNightMode ?
             androidx.core.content.ContextCompat.getColor(requireContext(), R.color.night_text_grey) :
             android.graphics.Color.parseColor("#333333");
+        int labelTextColor = isNightMode ?
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.night_text_grey) :
+            android.graphics.Color.parseColor("#666666");
         
         android.graphics.drawable.GradientDrawable dayBg = new android.graphics.drawable.GradientDrawable();
         dayBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
@@ -77,21 +80,26 @@ public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
             tvTitle.setTextColor(textColor);
         }
         
-        // 查找并设置说明文字颜色（设置每日允许使用的总时长和选择要加入限制名单）
-        for (int i = 0; i < ((android.view.ViewGroup) view).getChildCount(); i++) {
-            android.view.View child = ((android.view.ViewGroup) view).getChildAt(i);
-            if (child instanceof android.widget.TextView && !child.equals(tvTitle)) {
-                android.widget.TextView tv = (android.widget.TextView) child;
-                String text = tv.getText().toString();
-                if (text.contains("设置每日") || text.contains("选择要加入")) {
-                    tv.setTextColor(isNightMode ? Color.parseColor("#BDBDBD") : Color.parseColor("#666666"));
-                }
-            }
+        // 设置说明文字颜色（使用新的ID）
+        android.widget.TextView tvLimitLabel = view.findViewById(R.id.tv_limit_label);
+        if (tvLimitLabel != null) {
+            tvLimitLabel.setTextColor(labelTextColor);
+        }
+        
+        android.widget.TextView tvAppListLabel = view.findViewById(R.id.tv_app_list_label);
+        if (tvAppListLabel != null) {
+            tvAppListLabel.setTextColor(labelTextColor);
         }
 
         // 1. 初始化 TimePicker
         timePicker = view.findViewById(R.id.tp_limit_time);
         timePicker.setIs24HourView(true);
+        
+        // 设置TimePicker颜色（夜间和日间模式都适用）
+        int timePickerColor = isNightMode ?
+            androidx.core.content.ContextCompat.getColor(requireContext(), R.color.night_text_grey) :
+            android.graphics.Color.parseColor("#00796B");
+        setTimePickerTextColor(timePicker, timePickerColor);
 
         Integer currentLimit = viewModel.getDailyLimit().getValue();
         if (currentLimit == null) currentLimit = 60;
@@ -114,6 +122,9 @@ public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
         // ★★★ 核心修复：调用 loadInstalledApps 获取 List<AppInfo> ★★★
         List<AppInfo> appList = loadInstalledApps();
         adapter = new AppListAdapter(appList);
+        
+        // 设置Adapter的文字颜色
+        adapter.setTextColor(labelTextColor);
 
         // 恢复选中状态
         Set<String> monitored = viewModel.getMonitoredPackages().getValue();
@@ -180,5 +191,43 @@ public class MonitorAppsBottomSheet extends BottomSheetDialogFragment {
                 o1.getAppName().compareToIgnoreCase(o2.getAppName()));
 
         return userApps;
+    }
+
+    /**
+     * 递归设置TimePicker内所有NumberPicker的文字颜色
+     */
+    private void setTimePickerTextColor(android.view.View view, int color) {
+        try {
+            if (view instanceof android.widget.NumberPicker) {
+                android.widget.NumberPicker numberPicker = (android.widget.NumberPicker) view;
+                // 设置NumberPicker的文字颜色
+                setNumberPickerTextColor(numberPicker, color);
+            } else if (view instanceof android.view.ViewGroup) {
+                android.view.ViewGroup viewGroup = (android.view.ViewGroup) view;
+                // 递归遍历所有子View
+                for (int i = 0; i < viewGroup.getChildCount(); i++) {
+                    setTimePickerTextColor(viewGroup.getChildAt(i), color);
+                }
+            }
+        } catch (Exception e) {
+            // 某些版本可能不支持
+        }
+    }
+
+    /**
+     * 设置NumberPicker的文字颜色（包括输入框）
+     */
+    private void setNumberPickerTextColor(android.widget.NumberPicker numberPicker, int color) {
+        try {
+            // 使用反射获取NumberPicker内部的EditText并设置其颜色
+            java.lang.reflect.Field field = android.widget.NumberPicker.class.getDeclaredField("mInputText");
+            field.setAccessible(true);
+            android.widget.EditText editText = (android.widget.EditText) field.get(numberPicker);
+            if (editText != null) {
+                editText.setTextColor(color);
+            }
+        } catch (Exception e) {
+            // 某些版本可能不支持反射
+        }
     }
 }

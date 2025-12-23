@@ -18,6 +18,7 @@
         android:layout_marginBottom="16dp"/>
 
     <TextView
+        android:id="@+id/tv_limit_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="设置每日允许使用的总时长："
@@ -36,6 +37,7 @@
         android:layout_marginBottom="24dp" />
 
     <TextView
+        android:id="@+id/tv_app_list_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="选择要加入限制名单的应用："
@@ -47,8 +49,8 @@
         android:id="@+id/rv_app_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="16dp"
+        android:layout_weight="1" />
 
     <Button
         android:id="@+id/btn_save_monitor"

@@ -20,9 +20,15 @@ import java.util.Set;
 public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHolder> {
 
     private List<AppInfo> appList;
+    private int textColor = android.graphics.Color.BLACK; // 默认黑色
 
     public AppListAdapter(List<AppInfo> appList) {
         this.appList = appList;
+    }
+    
+    // 设置文字颜色
+    public void setTextColor(int color) {
+        this.textColor = color;
     }
 
     // ★★★ 新增：获取当前所有被勾选的应用包名 ★★★
@@ -61,6 +67,7 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.ViewHold
         AppInfo app = appList.get(position);
 
         holder.tvName.setText(app.getAppName());
+        holder.tvName.setTextColor(textColor); // 设置动态颜色
         holder.ivIcon.setImageDrawable(app.getIcon());
 
         // 防止列表滚动时状态错乱，先移除监听

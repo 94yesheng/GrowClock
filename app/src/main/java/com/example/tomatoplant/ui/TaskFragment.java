@@ -139,6 +139,7 @@ public class TaskFragment extends Fragment {
         android.widget.RadioGroup radioGroup = view.findViewById(R.id.rg_frequency);
         com.google.android.material.button.MaterialButton btnConfirm = view.findViewById(R.id.btn_confirm_add);
         com.google.android.material.textfield.TextInputLayout inputLayout = view.findViewById(R.id.input_layout_task);
+        TextView tvFrequencyLabel = view.findViewById(R.id.tv_frequency_label);
 
         // 获取当前状态
         String currentType = gardenViewModel.getCurrentPlantType().getValue();
@@ -151,16 +152,18 @@ public class TaskFragment extends Fragment {
         int borderColor;
         int dialogBgColor;
         int titleTextColor;
+        int labelTextColor;
 
         if (isNightMode) {
             bgColor = ContextCompat.getColor(requireContext(), R.color.night_secondary_grey);
             textColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
+            labelTextColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
             borderColor = Color.parseColor("#616161");
             dialogBgColor = ContextCompat.getColor(requireContext(), R.color.night_primary_dark);
             titleTextColor = ContextCompat.getColor(requireContext(), R.color.night_text_grey);
             // 输入框文字颜色修正
             input.setTextColor(textColor);
-            input.setHintTextColor(Color.GRAY);
+            input.setHintTextColor(Color.parseColor("#808080"));
         } else {
             int bgRes = isDaisy ? R.color.theme_daisy_primary : R.color.theme_tomato_primary;
             int textRes = isDaisy ? R.color.theme_daisy_text : R.color.theme_tomato_text;
@@ -168,6 +171,7 @@ public class TaskFragment extends Fragment {
 
             bgColor = ContextCompat.getColor(requireContext(), bgRes);
             textColor = ContextCompat.getColor(requireContext(), textRes);
+            labelTextColor = Color.parseColor("#666666");
             borderColor = ContextCompat.getColor(requireContext(), borderRes);
             dialogBgColor = Color.parseColor("#FAFAFA");
             titleTextColor = Color.parseColor("#333333");
@@ -197,20 +201,18 @@ public class TaskFragment extends Fragment {
             tvTitle.setTextColor(isNightMode ? Color.WHITE : titleTextColor);
         }
         
-        // 设置"重复频率"标签颜色为灰白色（遍历查找）
-        TextView tvFrequencyLabel = null;
-        for (int i = 0; i < ((android.view.ViewGroup) view).getChildCount(); i++) {
-            android.view.View child = ((android.view.ViewGroup) view).getChildAt(i);
-            if (child instanceof TextView) {
-                String text = ((TextView) child).getText().toString();
-                if ("重复频率".equals(text)) {
-                    tvFrequencyLabel = (TextView) child;
-                    break;
-                }
-            }
-        }
+        // 设置"重复频率"标签颜色
         if (tvFrequencyLabel != null) {
-            tvFrequencyLabel.setTextColor(isNightMode ? Color.parseColor("#BDBDBD") : Color.parseColor("#666666"));
+            tvFrequencyLabel.setTextColor(labelTextColor);
+        }
+        
+        // 设置RadioButton文字颜色和按钮样式
+        for (int i = 0; i < radioGroup.getChildCount(); i++) {
+            android.widget.RadioButton rb = (android.widget.RadioButton) radioGroup.getChildAt(i);
+            rb.setTextColor(labelTextColor);
+            if (isNightMode) {
+                rb.setButtonTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.night_text_grey)));
+            }
         }
 
         btnConfirm.setBackgroundTintList(ColorStateList.valueOf(bgColor));

@@ -1,36 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#6200EE</color>
-    <color name="purple_700">#3700B3</color>
-    <color name="teal_200">#03DAC5</color>
-    <color name="teal_700">#018786</color>
+    <!-- ==================== 基础通用颜色 ==================== -->
     <color name="black">#FF000000</color>
     <color name="white">#FAFAFA</color>
 
+    <!-- ==================== 番茄主题配色 ==================== -->
+    <!-- 背景和主要色调 -->
     <color name="theme_tomato_bg">#FFFBF7</color>
     <color name="theme_tomato_primary">#EF9A9A</color>
     <color name="theme_tomato_text">#FAFAFA</color>
     <color name="theme_tomato_secondary">#A5D6A7</color>
-    <color name="tomato_seed">#795548</color>
-    <color name="tomato_sprout">#C5E1A5</color>
+    <!-- 生长阶段标记色 -->
     <color name="tomato_adult">#4CAF50</color>
-    <color name="tomato_flower">#FF9800</color>
-    <color name="tomato_fruit">#F44336</color>
 
+    <!-- ==================== 雏菊主题配色 ==================== -->
+    <!-- 背景和主要色调 -->
     <color name="theme_daisy_bg">#FFFEFA</color>
     <color name="theme_daisy_primary">#FFE082</color>
     <color name="theme_daisy_text">#558B2F</color>
     <color name="theme_daisy_secondary">#DCEDC8</color>
-    <color name="daisy_seed">#795548</color>
-    <color name="daisy_sprout">#F1F8E9</color>
-    <color name="daisy_adult">#FAFAFA</color>
-    <color name="daisy_flower">#FFF59D</color>
-    <color name="daisy_fruit">#FFD600</color>
 
-    <color name="plant_dead">#424242</color>
-    <color name="plant_withered">#8D6E63</color>
-
+    <!-- ==================== 夜间模式配色 ==================== -->
     <color name="night_primary_dark">#212121</color>
     <color name="night_secondary_grey">#424242</color>
     <color name="night_text_grey">#BDBDBD</color>
